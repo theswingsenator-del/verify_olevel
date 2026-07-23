@@ -1,6 +1,31 @@
 /* ─── Landing Page ────────────────────────────────────────────────────────────── */
 .landing { min-height: 100vh; position: relative; overflow-x: hidden; background: var(--color-paper); }
 
+/* ── WIP Ribbon ── */
+.wip-ribbon-wrap {
+  position: fixed; top: 0; right: 0; width: 190px; height: 190px;
+  overflow: hidden; z-index: 200; pointer-events: none;
+}
+.wip-ribbon {
+  position: absolute; top: 34px; right: -56px; width: 260px;
+  transform: rotate(45deg);
+  background: var(--color-navy);
+  box-shadow: 0 4px 16px rgba(10, 26, 61, 0.35);
+  padding: 0.4rem 0;
+  text-align: center;
+}
+.wip-ribbon span {
+  display: block; line-height: 1.5;
+  font-size: 0.625rem; font-weight: 700; letter-spacing: 0.03em;
+  color: var(--color-gold); white-space: nowrap;
+  text-transform: uppercase;
+}
+@media (max-width: 640px) {
+  .wip-ribbon-wrap { width: 150px; height: 150px; }
+  .wip-ribbon { top: 26px; right: -58px; width: 210px; padding: 0.3rem 0; }
+  .wip-ribbon span { font-size: 0.5rem; }
+}
+
 /* ── Header ── */
 .landing-header {
   position: sticky; top: 0; z-index: 100;
