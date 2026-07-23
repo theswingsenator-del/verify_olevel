@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, User, FileText, ShieldCheck,
-  CheckCircle2, XCircle, AlertTriangle, Loader2, ChevronRight
+  ArrowLeft, ArrowRight, ShieldCheck,
+  CheckCircle2, XCircle, AlertTriangle
 } from 'lucide-react';
-import { simulateVerification, gradeColors, gradeLabels } from '../data/mockData';
+import { gradeLabels, gradeTier } from '../lib/grades';
+import sealMark from '../assets/seal-mark.svg';
 import './ApplicantPortal.css';
 
 const STEPS = ['Personal Info', 'Exam Details', 'Verification', 'Results'];
@@ -15,6 +16,10 @@ const DEMO_TOKENS = [
   { label: 'Exhausted Token', value: 'WAEC-2024-EXHAUSTED', type: 'WAEC', hint: 'Already used' },
   { label: 'Invalid Token',   value: 'WAEC-FAKE-000000000', type: 'WAEC', hint: 'Not found' },
 ];
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export default function ApplicantPortal() {
   const navigate = useNavigate();
@@ -65,10 +70,27 @@ export default function ApplicantPortal() {
     }, 600);
 
     const prog = setInterval(() => {
-      setVerifyProgress(p => Math.min(p + 4, 90));
+      setVerifyProgress((p) => Math.min(p + 4, 90));
     }, 100);
 
-    const res = await simulateVerification(formData.token.trim().toUpperCase(), formData.examType);
+    const [res] = await Promise.all([
+      fetch('/api/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          appNumber: formData.appNumber,
+          faculty: formData.faculty,
+          examType: formData.examType,
+          examYear: formData.examYear,
+          token: formData.token.trim().toUpperCase(),
+        }),
+      })
+        .then((r) => r.json())
+        .catch(() => ({ success: false, error: 'NETWORK_ERROR', message: 'Could not reach the verification server. Please try again.' })),
+      wait(2200), // keep the theatrical minimum so the staged messages actually get seen
+    ]);
 
     clearInterval(interval);
     clearInterval(prog);
@@ -88,27 +110,21 @@ export default function ApplicantPortal() {
 
   return (
     <div className="portal-wrapper">
-      <div className="mesh-bg" />
-      <div className="portal-orb" />
+      <div className="paper-grain" />
 
-      {/* Back */}
       <button className="portal-back" onClick={() => navigate('/')}>
         <ArrowLeft size={16} /> Back to Home
       </button>
 
       <div className="portal-container">
-        {/* Header */}
         <div className="portal-header">
-          <div className="logo-mark" style={{ width: 36, height: 36 }}>
-            <ShieldCheck size={18} />
-          </div>
+          <img src={sealMark} alt="" className="portal-logo" />
           <div>
             <h2 className="portal-title">Result Verification</h2>
             <p className="portal-sub">University of Ibadan · Admissions Office</p>
           </div>
         </div>
 
-        {/* Stepper */}
         <div className="stepper">
           {STEPS.map((s, i) => (
             <div key={i} className={`step ${i === step ? 'active' : i < step ? 'done' : ''}`}>
@@ -121,7 +137,6 @@ export default function ApplicantPortal() {
           ))}
         </div>
 
-        {/* Step 0: Personal Info */}
         {step === 0 && (
           <div className="portal-step page-enter">
             <h3 className="step-title">Your Personal Details</h3>
@@ -152,11 +167,10 @@ export default function ApplicantPortal() {
           </div>
         )}
 
-        {/* Step 1: Exam Details */}
         {step === 1 && (
           <div className="portal-step page-enter">
-            <h3 className="step-title">Exam & Token Details</h3>
-            <p className="step-desc">Enter the exam body and scratch card / token for your O'Level result.</p>
+            <h3 className="step-title">Exam &amp; Token Details</h3>
+            <p className="step-desc">Enter the exam body and scratch card / token for your O&rsquo;Level result.</p>
             <div className="form-row">
               <div className="form-group">
                 <label className="form-label">Examination Body</label>
@@ -186,7 +200,6 @@ export default function ApplicantPortal() {
               />
             </div>
 
-            {/* Demo shortcut — labelled clearly for panel */}
             <div className="demo-tokens">
               <div className="demo-tokens-header">
                 <span className="demo-tokens-label">Demo Tokens</span>
@@ -194,7 +207,7 @@ export default function ApplicantPortal() {
               </div>
               <div className="demo-token-grid">
                 {DEMO_TOKENS.map((t, i) => (
-                  <button key={i} className={`demo-token-btn`} onClick={() => autofillToken(t)}>
+                  <button key={i} className="demo-token-btn" onClick={() => autofillToken(t)}>
                     <span className={`dtb-type ${t.type === 'WAEC' ? 'waec' : 'neco'}`}>{t.type}</span>
                     <span className="dtb-label">{t.label}</span>
                     <span className="dtb-hint">{t.hint}</span>
@@ -214,7 +227,6 @@ export default function ApplicantPortal() {
           </div>
         )}
 
-        {/* Step 2: Verifying */}
         {step === 2 && (
           <div className="portal-step verify-step page-enter">
             {verificationState === 'loading' && (
@@ -231,16 +243,14 @@ export default function ApplicantPortal() {
                   <div className="progress-fill" style={{ width: `${verifyProgress}%` }} />
                 </div>
                 <p className="text-xs text-muted" style={{ textAlign: 'center', marginTop: '0.75rem' }}>
-                  Token: <span className="mono" style={{ color: 'var(--ui-cyan)' }}>{formData.token}</span>
+                  Token: <span className="mono gold-text">{formData.token}</span>
                 </p>
               </>
             )}
 
             {verificationState === 'success' && (
               <div className="verify-result success">
-                <div className="success-burst">
-                  <CheckCircle2 size={40} />
-                </div>
+                <div className="success-burst"><CheckCircle2 size={40} /></div>
                 <h3>Token Verified</h3>
                 <p className="verify-msg">Loading your results...</p>
               </div>
@@ -272,62 +282,56 @@ export default function ApplicantPortal() {
           </div>
         )}
 
-        {/* Step 3: Results */}
         {step === 3 && results && (
           <div className="portal-step page-enter">
-            <div className="results-header">
-              <div className="results-success-banner">
-                <div className="rsb-icon"><CheckCircle2 size={22} /></div>
+            <div className="transcript">
+              <div className="transcript-head">
+                <img src={sealMark} alt="" className="transcript-seal" />
                 <div>
-                  <div className="rsb-title">Verification Successful</div>
-                  <div className="rsb-sub">Your O'Level result has been confirmed and recorded</div>
+                  <div className="transcript-title">Verification Successful</div>
+                  <div className="transcript-sub">Your O&rsquo;Level result has been confirmed and recorded</div>
                 </div>
               </div>
-              <div className="results-meta">
+
+              <div className="transcript-meta">
                 <span className="mono text-small">{formData.appNumber}</span>
                 <span className="text-muted">·</span>
                 <span className="badge badge-verified">{results.examType} {results.year}</span>
                 <span className="text-muted">·</span>
                 <span className="text-small text-muted">Centre: {results.centerNumber}</span>
               </div>
-            </div>
 
-            <div className="results-candidate">
-              <div className="candidate-name">{results.candidateName}</div>
-              <div className="text-muted text-small">as registered with {results.examType}</div>
-            </div>
-
-            <div className="results-grid">
-              {results.results.map((r, i) => (
-                <div
-                  key={i}
-                  className="result-subject-card"
-                  style={{ '--grade-color': gradeColors[r.grade] || '#8899bb', animationDelay: `${i * 0.06}s` }}
-                >
-                  <div className="subject-name">{r.subject}</div>
-                  <div className="subject-grade">{r.grade}</div>
-                  <div className="subject-label">{gradeLabels[r.grade] || 'Unknown'}</div>
-                </div>
-              ))}
-            </div>
-
-            <div className="results-footer">
-              <div className="results-summary">
-                {['A1','B2','B3','C4','C5','C6'].filter(g => results.results.some(r => r.grade === g)).length > 0 && (
-                  <span className="badge badge-verified">
-                    {results.results.filter(r => ['A1','A','B2','B3','B','C4','C5','C6','C'].includes(r.grade)).length} Credits &amp; Above
-                  </span>
-                )}
-                <span className="badge badge-pending">{results.results.length} Subjects Total</span>
+              <div className="transcript-candidate">
+                <div className="transcript-name">{results.candidateName}</div>
+                <div className="text-muted text-small">as registered with {results.examType}</div>
               </div>
-              <button className="btn btn-primary" onClick={() => navigate('/')}>
-                Done <CheckCircle2 size={16} />
-              </button>
-            </div>
 
-            <div className="alert alert-info" style={{ marginTop: '1rem', fontSize: '0.8125rem' }}>
-              <ShieldCheck size={14} />
-              Your results have been automatically recorded against your application number in the University of Ibadan system.
+              <div className="transcript-grid">
+                {results.results.map((r, i) => (
+                  <div key={i} className={`transcript-subject tier-${gradeTier(r.grade)}`} style={{ animationDelay: `${i * 0.06}s` }}>
+                    <div className="subject-name">{r.subject}</div>
+                    <div className="subject-grade">{r.grade}</div>
+                    <div className="subject-label">{gradeLabels[r.grade] || 'Unknown'}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="transcript-footer">
+                <div className="results-summary">
+                  <span className="badge badge-verified">
+                    {results.results.filter(r => gradeLabels[r.grade] && gradeLabels[r.grade] !== 'Pass' && gradeLabels[r.grade] !== 'Fail').length} Credits &amp; Above
+                  </span>
+                  <span className="badge badge-pending">{results.results.length} Subjects Total</span>
+                </div>
+                <button className="btn btn-primary" onClick={() => navigate('/')}>
+                  Done <CheckCircle2 size={16} />
+                </button>
+              </div>
+
+              <div className="alert alert-info" style={{ marginTop: '1rem', fontSize: '0.8125rem' }}>
+                <ShieldCheck size={14} />
+                Your results have been automatically recorded against your application number in the University of Ibadan system.
+              </div>
             </div>
           </div>
         )}
