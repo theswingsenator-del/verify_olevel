@@ -1,52 +1,60 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Eye, EyeOff, LogIn, ChevronDown } from 'lucide-react';
-import { mockOfficers } from '../data/mockData';
+import { Eye, EyeOff, LogIn } from 'lucide-react';
+import sealMark from '../assets/seal-mark.svg';
 import './AdminLogin.css';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
+  const [officers, setOfficers] = useState([]);
   const [selectedOfficer, setSelectedOfficer] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const officer = mockOfficers.find(o => o.id === selectedOfficer);
+  useEffect(() => {
+    fetch('/api/officers').then((r) => r.json()).then(setOfficers).catch(() => setOfficers([]));
+  }, []);
+
+  const officer = officers.find((o) => o.id === selectedOfficer);
 
   async function handleLogin(e) {
     e.preventDefault();
     if (!selectedOfficer || !password) { setError('Please select an officer and enter the password.'); return; }
     setLoading(true); setError('');
-    await new Promise(r => setTimeout(r, 1200));
-    if (password === officer?.password) {
-      sessionStorage.setItem('officer', JSON.stringify(officer));
-      navigate('/admin/dashboard');
-    } else {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ officerId: selectedOfficer, password }),
+      });
+      if (res.ok) {
+        navigate('/admin/dashboard');
+      } else {
+        const body = await res.json().catch(() => ({}));
+        setLoading(false);
+        setError(body.message || 'Incorrect password. Please try again.');
+      }
+    } catch {
       setLoading(false);
-      setError('Incorrect password. Please try again.');
+      setError('Could not reach the server. Please try again.');
     }
   }
 
   return (
-    <div className="admin-login-wrapper">
-      <div className="mesh-bg" />
-      <div className="login-bg-orb orb-l" />
-      <div className="login-bg-orb orb-r" />
-
+    <div className="theme-dark admin-login-wrapper">
       <div className="login-left">
         <div className="login-brand">
-          <div className="login-logo">
-            <ShieldCheck size={24} />
-          </div>
+          <img src={sealMark} alt="" style={{ width: 40, height: 40 }} />
           <div>
-            <div style={{ fontWeight: 800, fontSize: '1.125rem', letterSpacing: '-0.02em' }}>VerifyUI</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Admission Office Portal</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1.125rem' }}>VerifyUI</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--color-dash-text-muted)' }}>Admission Office Portal</div>
           </div>
         </div>
 
         <div className="login-hero-text">
-          <h1>Admission Officer<br /><span className="glow-text">Secure Access</span></h1>
+          <h1>Admission Officer<br /><span className="gold-text">Secure Access</span></h1>
           <p>
             Authorised admission handlers only. All login activities are
             logged and monitored in compliance with University of Ibadan data governance policy.
@@ -78,25 +86,23 @@ export default function AdminLogin() {
           <form className="login-form" onSubmit={handleLogin}>
             <div className="form-group">
               <label className="form-label">Select Officer</label>
-              <div className="officer-select-wrap">
-                <select
-                  id="officer-select"
-                  className="form-select"
-                  value={selectedOfficer}
-                  onChange={e => { setSelectedOfficer(e.target.value); setError(''); }}
-                >
-                  <option value="">— Choose your profile —</option>
-                  {mockOfficers.map(o => (
-                    <option key={o.id} value={o.id}>{o.name} · {o.role}</option>
-                  ))}
-                </select>
-              </div>
+              <select
+                id="officer-select"
+                className="form-select"
+                value={selectedOfficer}
+                onChange={e => { setSelectedOfficer(e.target.value); setError(''); }}
+              >
+                <option value="">— Choose your profile —</option>
+                {officers.map(o => (
+                  <option key={o.id} value={o.id}>{o.name} · {o.role}</option>
+                ))}
+              </select>
               {officer && (
                 <div className="officer-preview">
                   <div className="officer-avatar">{officer.avatar}</div>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{officer.name}</div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{officer.role} · {officer.id}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--color-dash-text-muted)' }}>{officer.role} · {officer.id}</div>
                   </div>
                 </div>
               )}
@@ -117,9 +123,6 @@ export default function AdminLogin() {
                   {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
-              <p className="text-xs text-muted" style={{ marginTop: '0.375rem' }}>
-                Demo password for all officers: <span className="mono" style={{ color: 'var(--ui-cyan)' }}>officer123</span>
-              </p>
             </div>
 
             {error && (
@@ -147,7 +150,7 @@ export default function AdminLogin() {
           <p className="text-xs text-muted" style={{ textAlign: 'center' }}>
             Not an officer?{' '}
             <button
-              style={{ color: 'var(--ui-cyan)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.75rem' }}
+              style={{ color: 'var(--color-gold)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.75rem' }}
               onClick={() => navigate('/verify')}
             >
               Verify your results here →

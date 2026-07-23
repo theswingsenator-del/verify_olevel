@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ExamType {
+  WAEC
+  NECO
+}
+
+enum ApplicantStatus {
+  pending
+  verified
+  failed
+  flagged
+}
+
+model Officer {
+  id           String   @id
+  name         String
+  role         String
+  avatar       String
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  applicants Applicant[]
+}
+
+model ExamToken {
+  token          String   @id
+  type           ExamType
+  year           String
+  candidateName  String?
+  centerNumber   String?
+  results        Json?
+  isUsed         Boolean  @default(false)
+  usedAt         DateTime?
+  createdAt      DateTime @default(now())
+}
+
+model Applicant {
+  id           String           @id @default(cuid())
+  name         String
+  appNumber    String
+  faculty      String?
+  department   String?
+  examType     ExamType
+  year         String
+  token        String
+  status       ApplicantStatus  @default(pending)
+  submittedAt  DateTime         @default(now())
+  verifiedAt   DateTime?
+  results      Json?
+  failReason   String?
+
+  officerRefId String?
+  officer      Officer?         @relation(fields: [officerRefId], references: [id])
+
+  logs VerificationLog[]
+
+  @@index([status])
+  @@index([appNumber])
+}
+
+model VerificationLog {
+  id          String   @id @default(cuid())
+  applicantId String?
+  applicant   Applicant? @relation(fields: [applicantId], references: [id])
+  token       String
+  action      String
+  result      String
+  ip          String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}

@@ -1,16 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, CheckCircle2, Clock, AlertTriangle,
-  XCircle, LogOut, Search, Filter, Download, RefreshCw,
-  ChevronDown, ChevronUp, ExternalLink, Flag, BarChart2,
-  ShieldCheck, TrendingUp, Eye
+  XCircle, LogOut, Search, Download, RefreshCw,
+  ChevronDown, ChevronUp, Flag, BarChart2,
+  TrendingUp, Eye, Activity
 } from 'lucide-react';
 import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts';
-import { mockApplicants, getDashboardStats, trendData } from '../data/mockData';
+import sealMark from '../assets/seal-mark.svg';
 import './AdminDashboard.css';
 
 const STATUS_META = {
@@ -25,12 +25,24 @@ const FAIL_REASONS = {
   EXHAUSTED_TOKEN: 'Token Already Used',
 };
 
-const PIE_COLORS = { WAEC: '#0099ff', NECO: '#a855f7' };
+const PIE_COLORS = { WAEC: '#c9a96e', NECO: '#5b6478' };
+const CHART_GRID = 'rgba(201, 169, 110, 0.1)';
+const CHART_TICK = { fill: '#98a0b4', fontSize: 11 };
+const CHART_TOOLTIP = { background: '#0e1420', border: '1px solid rgba(201,169,110,0.25)', borderRadius: 8, color: '#f3efe4', fontSize: 12 };
+
+function SortIcon({ field, sortField, sortDir }) {
+  if (sortField !== field) return null;
+  return sortDir === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />;
+}
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const officer = JSON.parse(sessionStorage.getItem('officer') || '{}');
-  const [applicants, setApplicants] = useState(mockApplicants);
+  const [officer, setOfficer] = useState(null);
+  const [applicants, setApplicants] = useState([]);
+  const [stats, setStats] = useState({ total: 0, verified: 0, pending: 0, failed: 0, flagged: 0 });
+  const [examSplit, setExamSplit] = useState({ WAEC: 0, NECO: 0 });
+  const [trendData, setTrendData] = useState([]);
+  const [activity, setActivity] = useState([]);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterExam, setFilterExam] = useState('all');
@@ -38,31 +50,62 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
   const [sortField, setSortField] = useState('submittedAt');
   const [sortDir, setSortDir] = useState('desc');
+  const [loading, setLoading] = useState(true);
 
-  const stats = getDashboardStats(applicants);
+  useEffect(() => {
+    fetch('/api/auth/me').then((r) => r.ok ? r.json() : null).then(setOfficer);
+  }, []);
 
-  // Derived chart data
-  const examSplit = [
-    { name: 'WAEC', value: applicants.filter(a => a.examType === 'WAEC').length },
-    { name: 'NECO', value: applicants.filter(a => a.examType === 'NECO').length },
-  ];
+  const loadApplicants = useCallback(async () => {
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    if (filterStatus !== 'all') params.set('status', filterStatus);
+    if (filterExam !== 'all') params.set('exam', filterExam);
+    const res = await fetch(`/api/applicants?${params}`);
+    if (res.ok) setApplicants(await res.json());
+  }, [search, filterStatus, filterExam]);
 
-  // Filtered & sorted list
-  const filtered = applicants
-    .filter(a => {
-      const q = search.toLowerCase();
-      const matchSearch = !q || a.name.toLowerCase().includes(q) || a.appNumber.toLowerCase().includes(q) || a.id.toLowerCase().includes(q);
-      const matchStatus = filterStatus === 'all' || a.status === filterStatus;
-      const matchExam   = filterExam === 'all' || a.examType === filterExam;
-      return matchSearch && matchStatus && matchExam;
-    })
-    .sort((a, b) => {
-      const dir = sortDir === 'asc' ? 1 : -1;
-      if (sortField === 'name') return a.name.localeCompare(b.name) * dir;
-      if (sortField === 'submittedAt') return (a.submittedAt > b.submittedAt ? 1 : -1) * dir;
-      if (sortField === 'status') return a.status.localeCompare(b.status) * dir;
-      return 0;
-    });
+  const loadStats = useCallback(async () => {
+    const res = await fetch('/api/stats');
+    if (res.ok) {
+      const body = await res.json();
+      setStats(body.stats);
+      setExamSplit(body.examSplit);
+      setTrendData(body.trendData);
+    }
+  }, []);
+
+  const loadActivity = useCallback(async () => {
+    const res = await fetch('/api/activity');
+    if (res.ok) setActivity(await res.json());
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    if (filterStatus !== 'all') params.set('status', filterStatus);
+    if (filterExam !== 'all') params.set('exam', filterExam);
+
+    Promise.all([
+      fetch(`/api/applicants?${params}`).then((r) => (r.ok ? r.json() : [])).then(setApplicants),
+      fetch('/api/stats').then((r) => (r.ok ? r.json() : null)).then((body) => {
+        if (body) { setStats(body.stats); setExamSplit(body.examSplit); setTrendData(body.trendData); }
+      }),
+    ]).finally(() => setLoading(false));
+  }, [search, filterStatus, filterExam]);
+
+  useEffect(() => {
+    if (activeTab !== 'activity') return;
+    fetch('/api/activity').then((r) => (r.ok ? r.json() : [])).then(setActivity);
+  }, [activeTab]);
+
+  const filtered = [...applicants].sort((a, b) => {
+    const dir = sortDir === 'asc' ? 1 : -1;
+    if (sortField === 'name') return a.name.localeCompare(b.name) * dir;
+    if (sortField === 'submittedAt') return (a.submittedAt > b.submittedAt ? 1 : -1) * dir;
+    if (sortField === 'status') return a.status.localeCompare(b.status) * dir;
+    return 0;
+  });
 
   function sort(field) {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -73,38 +116,36 @@ export default function AdminDashboard() {
     setExpandedRow(r => r === id ? null : id);
   }
 
-  function flagApplicant(id) {
-    setApplicants(prev => prev.map(a => a.id === id ? { ...a, status: 'flagged' } : a));
+  async function flagApplicant(id) {
+    const res = await fetch(`/api/applicants/${id}/flag`, { method: 'PATCH' });
+    if (res.ok) {
+      setApplicants(prev => prev.map(a => a.id === id ? { ...a, status: 'flagged' } : a));
+      loadStats();
+    }
   }
 
-  function exportCSV() {
-    const rows = [
-      ['ID', 'Name', 'App Number', 'Faculty', 'Exam Type', 'Year', 'Status', 'Submitted At'],
-      ...filtered.map(a => [a.id, a.name, a.appNumber, a.faculty, a.examType, a.year, a.status, a.submittedAt]),
-    ];
-    const csv = rows.map(r => r.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
+  async function exportCSV() {
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    if (filterStatus !== 'all') params.set('status', filterStatus);
+    if (filterExam !== 'all') params.set('exam', filterExam);
+    const res = await fetch(`/api/export?${params}`);
+    const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'applicants.csv'; a.click();
+    URL.revokeObjectURL(url);
   }
 
-  function logout() {
-    sessionStorage.removeItem('officer');
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
     navigate('/admin');
   }
 
-  const SortIcon = ({ field }) => sortField === field
-    ? (sortDir === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)
-    : null;
-
   return (
-    <div className="dashboard">
-      {/* Sidebar */}
+    <div className="theme-dark dashboard">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <div className="sidebar-logo-icon">
-            <ShieldCheck size={18} />
-          </div>
+          <img src={sealMark} alt="" className="sidebar-logo-icon" style={{ padding: 4 }} />
           <div>
             <div className="sidebar-logo-text">VerifyUI</div>
             <div className="sidebar-logo-sub">Admission Portal</div>
@@ -116,6 +157,7 @@ export default function AdminDashboard() {
             { key: 'overview', icon: <LayoutDashboard size={18} />, label: 'Overview' },
             { key: 'applicants', icon: <Users size={18} />, label: 'Applicants' },
             { key: 'analytics', icon: <BarChart2 size={18} />, label: 'Analytics' },
+            { key: 'activity', icon: <Activity size={18} />, label: 'Activity' },
           ].map(item => (
             <button
               key={item.key}
@@ -129,36 +171,40 @@ export default function AdminDashboard() {
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="officer-chip">
-            <div className="officer-avatar" style={{ width: 34, height: 34, fontSize: '0.8rem' }}>
-              {officer.avatar}
+          {officer && (
+            <div className="officer-chip">
+              <div className="officer-avatar" style={{ width: 34, height: 34, fontSize: '0.8rem' }}>
+                {officer.avatar}
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '0.8125rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{officer.name}</div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--color-dash-text-muted)' }}>{officer.id}</div>
+              </div>
             </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '0.8125rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{officer.name}</div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{officer.id}</div>
-            </div>
-          </div>
+          )}
           <button className="btn btn-secondary btn-sm" id="logout-btn" onClick={logout}>
             <LogOut size={14} /> Logout
           </button>
         </div>
       </aside>
 
-      {/* Main */}
       <main className="dash-main">
-        {/* Top bar */}
         <div className="topbar">
           <div>
             <h2 className="topbar-title">
               {activeTab === 'overview' && 'Dashboard Overview'}
               {activeTab === 'applicants' && 'Applicant Records'}
               {activeTab === 'analytics' && 'Analytics & Reports'}
+              {activeTab === 'activity' && 'Verification Activity'}
             </h2>
             <p className="topbar-sub">
-              Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, {officer.name?.split(' ')[0]} &nbsp;·&nbsp; {new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}
+              Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}{officer ? `, ${officer.name?.split(' ')[0]}` : ''} &nbsp;·&nbsp; {new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}
             </p>
           </div>
           <div className="topbar-actions">
+            <button className="btn btn-secondary btn-sm" onClick={() => { loadApplicants(); loadStats(); if (activeTab === 'activity') loadActivity(); }}>
+              <RefreshCw size={14} /> Refresh
+            </button>
             <button className="btn btn-secondary btn-sm" id="export-btn" onClick={exportCSV}>
               <Download size={14} /> Export CSV
             </button>
@@ -169,14 +215,12 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* ── OVERVIEW TAB ── */}
         {activeTab === 'overview' && (
           <div className="page-enter">
-            {/* Stat cards */}
             <div className="stats-row">
               {[
                 { label: 'Total Applicants', value: stats.total,  icon: <Users size={20} />,         color: 'blue',   sub: '2025/26 Session' },
-                { label: 'Verified',         value: stats.verified, icon: <CheckCircle2 size={20} />, color: 'green',  sub: `${Math.round(stats.verified/stats.total*100)}% success rate` },
+                { label: 'Verified',         value: stats.verified, icon: <CheckCircle2 size={20} />, color: 'green',  sub: `${stats.total ? Math.round(stats.verified/stats.total*100) : 0}% success rate` },
                 { label: 'Pending Review',   value: stats.pending,  icon: <Clock size={20} />,        color: 'yellow', sub: 'Awaiting processing' },
                 { label: 'Failed / Flagged', value: stats.failed + stats.flagged, icon: <AlertTriangle size={20} />, color: 'red', sub: 'Needs attention' },
               ].map((s, i) => (
@@ -191,52 +235,46 @@ export default function AdminDashboard() {
               ))}
             </div>
 
-            {/* Charts row */}
             <div className="charts-row">
-              {/* Trend chart */}
               <div className="card chart-card">
                 <div className="chart-title">
                   <TrendingUp size={16} className="chart-icon" /> Verification Trend (7 Days)
                 </div>
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={trendData} margin={{ top: 5, right: 10, left: -30, bottom: 0 }}>
-                    <CartesianGrid stroke="rgba(0,140,255,0.07)" strokeDasharray="4 4" />
-                    <XAxis dataKey="date" tick={{ fill: '#8899bb', fontSize: 11 }} />
-                    <YAxis tick={{ fill: '#8899bb', fontSize: 11 }} />
-                    <Tooltip contentStyle={{ background: '#0c1220', border: '1px solid rgba(0,140,255,0.2)', borderRadius: 8, color: '#e8f0fe', fontSize: 12 }} />
-                    <Legend wrapperStyle={{ fontSize: 11, color: '#8899bb' }} />
-                    <Line type="monotone" dataKey="verified" stroke="#00e5a0" strokeWidth={2} dot={false} name="Verified" />
-                    <Line type="monotone" dataKey="failed"   stroke="#ff4444" strokeWidth={2} dot={false} name="Failed" />
-                    <Line type="monotone" dataKey="flagged"  stroke="#ff8c00" strokeWidth={2} dot={false} name="Flagged" />
+                    <CartesianGrid stroke={CHART_GRID} strokeDasharray="4 4" />
+                    <XAxis dataKey="date" tick={CHART_TICK} />
+                    <YAxis tick={CHART_TICK} />
+                    <Tooltip contentStyle={CHART_TOOLTIP} />
+                    <Legend wrapperStyle={{ fontSize: 11, color: '#98a0b4' }} />
+                    <Line type="monotone" dataKey="verified" stroke="#34c77f" strokeWidth={2} dot={false} name="Verified" />
+                    <Line type="monotone" dataKey="failed"   stroke="#e5534b" strokeWidth={2} dot={false} name="Failed" />
+                    <Line type="monotone" dataKey="flagged"  stroke="#e8823d" strokeWidth={2} dot={false} name="Flagged" />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
 
-              {/* Pie chart */}
               <div className="card chart-card chart-sm">
                 <div className="chart-title">Exam Body Split</div>
                 <ResponsiveContainer width="100%" height={160}>
                   <PieChart>
-                    <Pie data={examSplit} cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={4} dataKey="value">
-                      {examSplit.map((entry) => (
-                        <Cell key={entry.name} fill={PIE_COLORS[entry.name]} />
-                      ))}
+                    <Pie data={[{ name: 'WAEC', value: examSplit.WAEC }, { name: 'NECO', value: examSplit.NECO }]} cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={4} dataKey="value">
+                      {['WAEC', 'NECO'].map((k) => <Cell key={k} fill={PIE_COLORS[k]} />)}
                     </Pie>
-                    <Tooltip contentStyle={{ background: '#0c1220', border: '1px solid rgba(0,140,255,0.2)', borderRadius: 8, color: '#e8f0fe', fontSize: 12 }} />
+                    <Tooltip contentStyle={CHART_TOOLTIP} />
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pie-legend">
-                  {examSplit.map(e => (
-                    <div key={e.name} className="pie-legend-item">
-                      <div className="pie-dot" style={{ background: PIE_COLORS[e.name] }} />
-                      <span>{e.name}: <strong>{e.value}</strong></span>
+                  {['WAEC', 'NECO'].map((k) => (
+                    <div key={k} className="pie-legend-item">
+                      <div className="pie-dot" style={{ background: PIE_COLORS[k] }} />
+                      <span>{k}: <strong>{examSplit[k]}</strong></span>
                     </div>
                   ))}
                 </div>
               </div>
             </div>
 
-            {/* Recent activity */}
             <div className="card" style={{ marginTop: '1.5rem' }}>
               <div className="chart-title" style={{ marginBottom: '1rem' }}>Recent Verifications</div>
               <div className="recent-list">
@@ -256,15 +294,14 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                 ))}
+                {!loading && applicants.length === 0 && <p className="text-muted text-small">No applicants yet.</p>}
               </div>
             </div>
           </div>
         )}
 
-        {/* ── APPLICANTS TAB ── */}
         {activeTab === 'applicants' && (
           <div className="page-enter">
-            {/* Filters */}
             <div className="filter-bar card">
               <div className="search-wrap">
                 <Search size={16} className="search-icon" />
@@ -293,31 +330,30 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Table */}
             <div className="card table-card" style={{ padding: 0, marginTop: '1rem', overflow: 'hidden' }}>
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
                       <th>#</th>
-                      <th className="sortable" onClick={() => sort('name')}>Name <SortIcon field="name" /></th>
+                      <th className="sortable" onClick={() => sort('name')}>Name <SortIcon field="name" sortField={sortField} sortDir={sortDir} /></th>
                       <th>App Number</th>
                       <th>Faculty</th>
                       <th>Exam</th>
-                      <th className="sortable" onClick={() => sort('status')}>Status <SortIcon field="status" /></th>
-                      <th className="sortable" onClick={() => sort('submittedAt')}>Submitted <SortIcon field="submittedAt" /></th>
+                      <th className="sortable" onClick={() => sort('status')}>Status <SortIcon field="status" sortField={sortField} sortDir={sortDir} /></th>
+                      <th className="sortable" onClick={() => sort('submittedAt')}>Submitted <SortIcon field="submittedAt" sortField={sortField} sortDir={sortDir} /></th>
                       <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.map((a, idx) => (
+                    {filtered.map((a) => (
                       <React.Fragment key={a.id}>
                         <tr
                           id={`row-${a.id}`}
                           onClick={() => toggleRow(a.id)}
                           className={expandedRow === a.id ? 'row-expanded' : ''}
                         >
-                          <td className="text-muted text-xs mono">{a.id}</td>
+                          <td className="text-muted text-xs mono">{a.id.length > 14 ? `${a.id.slice(0, 12)}…` : a.id}</td>
                           <td>
                             <div className="flex items-center gap-1">
                               <div className="table-avatar">{a.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
@@ -364,7 +400,6 @@ export default function AdminDashboard() {
                           </td>
                         </tr>
 
-                        {/* Expanded row */}
                         {expandedRow === a.id && (
                           <tr className="expanded-content-row">
                             <td colSpan={8}>
@@ -372,14 +407,14 @@ export default function AdminDashboard() {
                                 {a.results && a.results.length > 0 ? (
                                   <>
                                     <div className="expanded-header">
-                                      <CheckCircle2 size={16} style={{ color: 'var(--ui-green)' }} />
-                                      <strong>Verified O'Level Results</strong>
+                                      <CheckCircle2 size={16} style={{ color: 'var(--color-verified-bright)' }} />
+                                      <strong>Verified O&rsquo;Level Results</strong>
                                       <span className="badge badge-verified badge-sm">{a.examType} {a.year}</span>
                                     </div>
                                     <div className="result-mini-grid">
                                       {a.results.map((r, i) => (
                                         <div key={i} className="result-mini-card"
-                                          style={{ '--gc': r.grade.startsWith('A') ? 'var(--ui-green)' : r.grade.startsWith('B') ? '#4ade80' : r.grade.startsWith('C') ? 'var(--ui-yellow)' : r.grade.startsWith('D') ? 'var(--ui-orange)' : 'var(--ui-red)' }}>
+                                          style={{ '--gc': r.grade.startsWith('A') ? 'var(--color-verified-bright)' : r.grade.startsWith('B') || r.grade === 'B' ? 'var(--color-gold)' : r.grade.startsWith('C') || r.grade === 'C' ? 'var(--color-pending-bright)' : 'var(--color-failed-bright)' }}>
                                           <div className="rmc-subject">{r.subject}</div>
                                           <div className="rmc-grade">{r.grade}</div>
                                         </div>
@@ -405,40 +440,37 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* ── ANALYTICS TAB ── */}
         {activeTab === 'analytics' && (
           <div className="page-enter">
             <div className="analytics-grid">
-              {/* Verification trend bar */}
               <div className="card chart-card-lg">
                 <div className="chart-title" style={{ marginBottom: '1.5rem' }}>
                   <BarChart2 size={16} className="chart-icon" /> Daily Verification Volume
                 </div>
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={trendData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
-                    <CartesianGrid stroke="rgba(0,140,255,0.07)" strokeDasharray="4 4" />
-                    <XAxis dataKey="date" tick={{ fill: '#8899bb', fontSize: 11 }} />
-                    <YAxis tick={{ fill: '#8899bb', fontSize: 11 }} />
-                    <Tooltip contentStyle={{ background: '#0c1220', border: '1px solid rgba(0,140,255,0.2)', borderRadius: 8, color: '#e8f0fe', fontSize: 12 }} />
-                    <Legend wrapperStyle={{ fontSize: 11, color: '#8899bb' }} />
-                    <Bar dataKey="verified" fill="#0099ff" name="Verified" radius={[4,4,0,0]} />
-                    <Bar dataKey="failed"   fill="#ff4444" name="Failed"   radius={[4,4,0,0]} />
-                    <Bar dataKey="flagged"  fill="#ff8c00" name="Flagged"  radius={[4,4,0,0]} />
+                    <CartesianGrid stroke={CHART_GRID} strokeDasharray="4 4" />
+                    <XAxis dataKey="date" tick={CHART_TICK} />
+                    <YAxis tick={CHART_TICK} />
+                    <Tooltip contentStyle={CHART_TOOLTIP} />
+                    <Legend wrapperStyle={{ fontSize: 11, color: '#98a0b4' }} />
+                    <Bar dataKey="verified" fill="#c9a96e" name="Verified" radius={[4,4,0,0]} />
+                    <Bar dataKey="failed"   fill="#e5534b" name="Failed"   radius={[4,4,0,0]} />
+                    <Bar dataKey="flagged"  fill="#e8823d" name="Flagged"  radius={[4,4,0,0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
 
-              {/* Summary metrics */}
               <div className="analytics-right">
                 <div className="card" style={{ padding: '1.5rem' }}>
                   <div className="chart-title" style={{ marginBottom: '1rem' }}>Session Summary</div>
                   {[
-                    { label: 'Total Submitted', value: stats.total, color: 'var(--ui-cyan)' },
-                    { label: 'Successfully Verified', value: stats.verified, color: 'var(--ui-green)' },
-                    { label: 'Pending Processing', value: stats.pending, color: 'var(--ui-yellow)' },
-                    { label: 'Invalid Tokens', value: stats.failed, color: 'var(--ui-red)' },
-                    { label: 'Flagged for Review', value: stats.flagged, color: 'var(--ui-orange)' },
-                    { label: 'Verification Rate', value: `${Math.round(stats.verified/stats.total*100)}%`, color: 'var(--ui-blue-light)' },
+                    { label: 'Total Submitted', value: stats.total, color: 'var(--color-dash-text)' },
+                    { label: 'Successfully Verified', value: stats.verified, color: 'var(--color-verified-bright)' },
+                    { label: 'Pending Processing', value: stats.pending, color: 'var(--color-pending-bright)' },
+                    { label: 'Invalid Tokens', value: stats.failed, color: 'var(--color-failed-bright)' },
+                    { label: 'Flagged for Review', value: stats.flagged, color: 'var(--color-flagged-bright)' },
+                    { label: 'Verification Rate', value: `${stats.total ? Math.round(stats.verified/stats.total*100) : 0}%`, color: 'var(--color-gold)' },
                   ].map((m, i) => (
                     <div key={i} className="metric-row">
                       <span className="metric-label">{m.label}</span>
@@ -451,15 +483,51 @@ export default function AdminDashboard() {
                   <div className="chart-title" style={{ marginBottom: '1rem' }}>Exam Body Distribution</div>
                   <ResponsiveContainer width="100%" height={140}>
                     <PieChart>
-                      <Pie data={examSplit} cx="50%" cy="50%" innerRadius={40} outerRadius={60} paddingAngle={4} dataKey="value" label={({name, value}) => `${name}: ${value}`} labelLine={false} fontSize={11} fill="#8899bb">
-                        {examSplit.map((entry) => (
-                          <Cell key={entry.name} fill={PIE_COLORS[entry.name]} />
-                        ))}
+                      <Pie data={[{ name: 'WAEC', value: examSplit.WAEC }, { name: 'NECO', value: examSplit.NECO }]} cx="50%" cy="50%" innerRadius={40} outerRadius={60} paddingAngle={4} dataKey="value" label={({name, value}) => `${name}: ${value}`} labelLine={false} fontSize={11} fill="#98a0b4">
+                        {['WAEC', 'NECO'].map((k) => <Cell key={k} fill={PIE_COLORS[k]} />)}
                       </Pie>
-                      <Tooltip contentStyle={{ background: '#0c1220', border: '1px solid rgba(0,140,255,0.2)', borderRadius: 8, color: '#e8f0fe', fontSize: 12 }} />
+                      <Tooltip contentStyle={CHART_TOOLTIP} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'activity' && (
+          <div className="page-enter">
+            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Action</th>
+                      <th>Applicant</th>
+                      <th>Token</th>
+                      <th>Result</th>
+                      <th>IP</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activity.map((log) => (
+                      <tr key={log.id} style={{ cursor: 'default' }}>
+                        <td className="text-small text-muted mono">{new Date(log.createdAt).toLocaleString('en-GB')}</td>
+                        <td className="text-small" style={{ textTransform: 'capitalize' }}>{log.action}</td>
+                        <td className="text-small">{log.applicant ? `${log.applicant.name} (${log.applicant.appNumber})` : '—'}</td>
+                        <td className="mono text-small">{log.token}</td>
+                        <td>
+                          <div className={`badge ${STATUS_META[log.result]?.cls || 'badge-pending'}`}>{log.result}</div>
+                        </td>
+                        <td className="text-small text-muted mono">{log.ip}</td>
+                      </tr>
+                    ))}
+                    {activity.length === 0 && (
+                      <tr><td colSpan={6} className="text-muted text-small" style={{ padding: '1.5rem', textAlign: 'center' }}>No activity recorded yet.</td></tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>

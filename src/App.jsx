@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Landing from './pages/Landing';
 import ApplicantPortal from './pages/ApplicantPortal';
@@ -6,10 +6,18 @@ import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
 import './styles/global.css';
 
-// Simple auth guard
+// Auth guard — checks the real httpOnly session cookie via the API, not client-editable state.
 function RequireAuth({ children }) {
-  const officer = sessionStorage.getItem('officer');
-  return officer ? children : <Navigate to="/admin" replace />;
+  const [status, setStatus] = useState('checking'); // checking | authed | anon
+
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then((r) => setStatus(r.ok ? 'authed' : 'anon'))
+      .catch(() => setStatus('anon'));
+  }, []);
+
+  if (status === 'checking') return null;
+  return status === 'authed' ? children : <Navigate to="/admin" replace />;
 }
 
 export default function App() {
