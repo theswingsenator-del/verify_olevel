@@ -34,7 +34,7 @@ const examTokens = [
   },
   {
     token: 'WAEC-2024-F6G7H8I9J0', type: 'WAEC', year: '2024',
-    candidateName: 'Chidinma Okonkwo', centerNumber: 'IM002',
+    candidateName: 'Biodun Oladele', centerNumber: 'IM002',
     results: [
       { subject: 'English Language', grade: 'A1' },
       { subject: 'Mathematics', grade: 'A1' },
@@ -97,7 +97,7 @@ const examTokens = [
 
 const applicants = [
   { id: 'APP-2024-0001', name: 'Adewale Ogundimu', appNumber: 'UI/2024/ENG/001', faculty: 'Engineering', department: 'Computer Engineering', examType: 'WAEC', year: '2024', token: 'WAEC-2024-A1B2C3D4E5', status: 'verified', officerRefId: 'OFF001' },
-  { id: 'APP-2024-0002', name: 'Chidinma Okonkwo', appNumber: 'UI/2024/SCI/002', faculty: 'Science', department: 'Physics', examType: 'WAEC', year: '2024', token: 'WAEC-2024-F6G7H8I9J0', status: 'verified', officerRefId: 'OFF002' },
+  { id: 'APP-2024-0002', name: 'Biodun Oladele', appNumber: 'UI/2024/SCI/002', faculty: 'Science', department: 'Physics', examType: 'WAEC', year: '2024', token: 'WAEC-2024-F6G7H8I9J0', status: 'verified', officerRefId: 'OFF002' },
   { id: 'APP-2024-0003', name: 'Fatimah Ibrahim', appNumber: 'UI/2024/ART/003', faculty: 'Arts', department: 'Arabic & Islamic Studies', examType: 'NECO', year: '2024', token: 'NECO-2024-X1Y2Z3A4B5', status: 'verified', officerRefId: 'OFF003' },
   { id: 'APP-2024-0004', name: 'Tunde Bakare', appNumber: 'UI/2024/SOC/004', faculty: 'Social Sciences', department: 'Economics', examType: 'WAEC', year: '2023', token: 'WAEC-2023-INVALID-999', status: 'failed', officerRefId: 'OFF001', failReason: 'INVALID_TOKEN' },
   { id: 'APP-2024-0005', name: 'Oluwaseun Adeyemi', appNumber: 'UI/2024/EDU/005', faculty: 'Education', department: 'Education & Biology', examType: 'NECO', year: '2023', token: 'NECO-2023-C6D7E8F9G0', status: 'verified', officerRefId: 'OFF002' },
