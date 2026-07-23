@@ -43,7 +43,7 @@ function CertificateCard() {
           <span className="cert-timing mono">12.3s</span>
         </div>
         <div className="cert-divider" />
-        <div className="cert-name">Chidinma Okonkwo</div>
+        <div className="cert-name">Biodun Oladele</div>
         <div className="cert-meta">
           <span className="cert-badge">WAEC</span>
           <span className="text-muted">2024 · UI/2024/SCI/002</span>
@@ -106,6 +106,12 @@ export default function Landing() {
   return (
     <div className="landing">
       <div className="paper-grain" />
+      <div className="wip-ribbon-wrap">
+        <div className="wip-ribbon">
+          <span>Oladele Emmanuel Biodun</span>
+          <span>Project In Progress</span>
+        </div>
+      </div>
 
       <header className="landing-header">
         <div className="container">
@@ -318,7 +324,7 @@ export default function Landing() {
               <div className="logo-text" style={{ fontSize: '0.875rem' }}>VerifyUI</div>
             </div>
             <p className="footer-copy">
-              © 2025 University of Ibadan · Admissions Office ·{' '}
+              © 2026 University of Ibadan · Admissions Office ·{' '}
               <span className="gold-text">VerifyUI System</span>
             </p>
             <p className="text-muted text-xs" style={{ marginTop: '0.25rem' }}>
