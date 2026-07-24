@@ -152,6 +152,9 @@ export default function Landing() {
               </button>
               <a href="#how" className="btn btn-secondary btn-lg">See How It Works</a>
             </div>
+            <button className="status-link" onClick={() => navigate('/status')}>
+              Already submitted? Check your status →
+            </button>
             <div className="hero-trust-row">
               <div className="trust-item"><CheckCircle2 size={14} /> WAEC Integrated</div>
               <div className="trust-item"><CheckCircle2 size={14} /> NECO Integrated</div>

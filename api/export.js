@@ -1,6 +1,7 @@
 import { prisma } from './_lib/db.js';
 import { requireOfficer } from './_lib/auth.js';
 import { buildApplicantsWhere } from './_lib/applicantsFilter.js';
+import { scopeToOfficer } from './_lib/rbac.js';
 
 function csvEscape(value) {
   const s = String(value ?? '');
@@ -10,7 +11,7 @@ function csvEscape(value) {
 export default requireOfficer(async (req, res) => {
   if (req.method !== 'GET') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
 
-  const where = buildApplicantsWhere(req.query);
+  const where = scopeToOfficer(buildApplicantsWhere(req.query), req.officer);
   const applicants = await prisma.applicant.findMany({ where, orderBy: { submittedAt: 'desc' } });
 
   const header = ['ID', 'Name', 'App Number', 'Faculty', 'Exam Type', 'Year', 'Status', 'Submitted At'];
