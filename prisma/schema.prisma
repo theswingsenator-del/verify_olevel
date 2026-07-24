@@ -28,6 +28,7 @@ model Officer {
   createdAt    DateTime @default(now())
 
   applicants Applicant[]
+  actingLogs VerificationLog[]
 }
 
 model ExamToken {
@@ -64,17 +65,22 @@ model Applicant {
 
   @@index([status])
   @@index([appNumber])
+  @@index([officerRefId])
+  @@index([submittedAt])
 }
 
 model VerificationLog {
-  id          String   @id @default(cuid())
-  applicantId String?
-  applicant   Applicant? @relation(fields: [applicantId], references: [id])
-  token       String
-  action      String
-  result      String
-  ip          String?
-  createdAt   DateTime @default(now())
+  id               String   @id @default(cuid())
+  applicantId      String?
+  applicant        Applicant? @relation(fields: [applicantId], references: [id])
+  token            String
+  action           String
+  result           String
+  ip               String?
+  createdAt        DateTime @default(now())
+
+  actingOfficerId  String?
+  actingOfficer    Officer? @relation(fields: [actingOfficerId], references: [id])
 
   @@index([createdAt])
 }
