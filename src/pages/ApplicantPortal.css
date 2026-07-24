@@ -9,6 +9,18 @@
   transition: color 0.2s, border-color 0.2s;
 }
 .portal-back:hover { color: var(--color-navy); border-color: var(--color-hairline-strong); }
+@media (max-width: 640px) {
+  /* Fixed positioning collides with in-card content once scrolled on small
+     screens — let it scroll away with the page instead. */
+  .portal-back { position: absolute; }
+}
+
+.portal-status-link {
+  display: block; margin: -1rem 0 1.5rem;
+  font-size: 0.8125rem; font-weight: 600; color: var(--color-gold-deep);
+  background: none; border: none; cursor: pointer; text-align: left;
+}
+.portal-status-link:hover { color: var(--color-gold); text-decoration: underline; }
 
 .portal-container {
   position: relative; z-index: 1; width: 100%; max-width: 640px;
