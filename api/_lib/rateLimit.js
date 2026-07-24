@@ -17,6 +17,13 @@ export const verifyRatelimit = new Ratelimit({
   prefix: 'ratelimit:verify',
 });
 
+// Status-lookup guessing protection: 15 attempts / minute per IP.
+export const statusRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(15, '1 m'),
+  prefix: 'ratelimit:status',
+});
+
 /** Returns true (and 429s the response) if the request should be blocked. */
 export async function enforceRateLimit(res, limiter, key) {
   const { success, reset } = await limiter.limit(key);
