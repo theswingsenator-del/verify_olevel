@@ -125,6 +125,10 @@ export default function ApplicantPortal() {
           </div>
         </div>
 
+        <button className="portal-status-link" onClick={() => navigate('/status')}>
+          Already submitted? Check status →
+        </button>
+
         <div className="stepper">
           {STEPS.map((s, i) => (
             <div key={i} className={`step ${i === step ? 'active' : i < step ? 'done' : ''}`}>

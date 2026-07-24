@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Landing from './pages/Landing';
 import ApplicantPortal from './pages/ApplicantPortal';
+import StatusLookup from './pages/StatusLookup';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
 import './styles/global.css';
@@ -26,6 +27,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/verify" element={<ApplicantPortal />} />
+        <Route path="/status" element={<StatusLookup />} />
         {/* Admin routes — not linked from public site */}
         <Route path="/admin" element={<AdminLogin />} />
         <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
