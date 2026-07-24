@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, CheckCircle2, Clock, AlertTriangle,
   XCircle, LogOut, Search, Download, RefreshCw,
-  ChevronDown, ChevronUp, Flag, BarChart2,
+  ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Flag, BarChart2,
   TrendingUp, Eye, Activity
 } from 'lucide-react';
 import {
@@ -35,10 +35,23 @@ function SortIcon({ field, sortField, sortDir }) {
   return sortDir === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />;
 }
 
+// Mirrors api/_lib/rbac.js's getOfficerTier — display-only, real enforcement is server-side.
+function officerTier(role) {
+  if (!role) return 'officer';
+  if (/junior/i.test(role)) return 'junior';
+  if (/supervisor/i.test(role)) return 'supervisor';
+  return 'officer';
+}
+
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [officer, setOfficer] = useState(null);
   const [applicants, setApplicants] = useState([]);
+  const [recent, setRecent] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const pageSize = 25;
   const [stats, setStats] = useState({ total: 0, verified: 0, pending: 0, failed: 0, flagged: 0 });
   const [examSplit, setExamSplit] = useState({ WAEC: 0, NECO: 0 });
   const [trendData, setTrendData] = useState([]);
@@ -52,18 +65,33 @@ export default function AdminDashboard() {
   const [sortDir, setSortDir] = useState('desc');
   const [loading, setLoading] = useState(true);
 
+  const isJunior = officer && officerTier(officer.role) === 'junior';
+
   useEffect(() => {
     fetch('/api/auth/me').then((r) => r.ok ? r.json() : null).then(setOfficer);
   }, []);
 
-  const loadApplicants = useCallback(async () => {
+  const applicantsQuery = useCallback(() => {
     const params = new URLSearchParams();
     if (search) params.set('search', search);
     if (filterStatus !== 'all') params.set('status', filterStatus);
     if (filterExam !== 'all') params.set('exam', filterExam);
-    const res = await fetch(`/api/applicants?${params}`);
-    if (res.ok) setApplicants(await res.json());
-  }, [search, filterStatus, filterExam]);
+    params.set('page', String(page));
+    params.set('pageSize', String(pageSize));
+    params.set('sortField', sortField);
+    params.set('sortDir', sortDir);
+    return params;
+  }, [search, filterStatus, filterExam, page, sortField, sortDir]);
+
+  const loadApplicants = useCallback(async () => {
+    const res = await fetch(`/api/applicants?${applicantsQuery()}`);
+    if (res.ok) {
+      const body = await res.json();
+      setApplicants(body.data);
+      setTotal(body.total);
+      setTotalPages(body.totalPages);
+    }
+  }, [applicantsQuery]);
 
   const loadStats = useCallback(async () => {
     const res = await fetch('/api/stats');
@@ -72,6 +100,7 @@ export default function AdminDashboard() {
       setStats(body.stats);
       setExamSplit(body.examSplit);
       setTrendData(body.trendData);
+      setRecent(body.recent);
     }
   }, []);
 
@@ -81,36 +110,31 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (search) params.set('search', search);
-    if (filterStatus !== 'all') params.set('status', filterStatus);
-    if (filterExam !== 'all') params.set('exam', filterExam);
-
+    const query = applicantsQuery();
     Promise.all([
-      fetch(`/api/applicants?${params}`).then((r) => (r.ok ? r.json() : [])).then(setApplicants),
+      fetch(`/api/applicants?${query}`).then((r) => (r.ok ? r.json() : null)).then((body) => {
+        if (body) { setApplicants(body.data); setTotal(body.total); setTotalPages(body.totalPages); }
+      }),
       fetch('/api/stats').then((r) => (r.ok ? r.json() : null)).then((body) => {
-        if (body) { setStats(body.stats); setExamSplit(body.examSplit); setTrendData(body.trendData); }
+        if (body) { setStats(body.stats); setExamSplit(body.examSplit); setTrendData(body.trendData); setRecent(body.recent); }
       }),
     ]).finally(() => setLoading(false));
-  }, [search, filterStatus, filterExam]);
+  }, [applicantsQuery]);
 
   useEffect(() => {
     if (activeTab !== 'activity') return;
     fetch('/api/activity').then((r) => (r.ok ? r.json() : [])).then(setActivity);
   }, [activeTab]);
 
-  const filtered = [...applicants].sort((a, b) => {
-    const dir = sortDir === 'asc' ? 1 : -1;
-    if (sortField === 'name') return a.name.localeCompare(b.name) * dir;
-    if (sortField === 'submittedAt') return (a.submittedAt > b.submittedAt ? 1 : -1) * dir;
-    if (sortField === 'status') return a.status.localeCompare(b.status) * dir;
-    return 0;
-  });
-
   function sort(field) {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else { setSortField(field); setSortDir('desc'); }
+    setPage(1);
   }
+
+  function updateSearch(value) { setSearch(value); setPage(1); }
+  function updateFilterStatus(value) { setFilterStatus(value); setPage(1); }
+  function updateFilterExam(value) { setFilterExam(value); setPage(1); }
 
   function toggleRow(id) {
     setExpandedRow(r => r === id ? null : id);
@@ -155,7 +179,7 @@ export default function AdminDashboard() {
         <nav className="sidebar-nav">
           {[
             { key: 'overview', icon: <LayoutDashboard size={18} />, label: 'Overview' },
-            { key: 'applicants', icon: <Users size={18} />, label: 'Applicants' },
+            { key: 'applicants', icon: <Users size={18} />, label: isJunior ? 'My Applicants' : 'Applicants' },
             { key: 'analytics', icon: <BarChart2 size={18} />, label: 'Analytics' },
             { key: 'activity', icon: <Activity size={18} />, label: 'Activity' },
           ].map(item => (
@@ -193,7 +217,7 @@ export default function AdminDashboard() {
           <div>
             <h2 className="topbar-title">
               {activeTab === 'overview' && 'Dashboard Overview'}
-              {activeTab === 'applicants' && 'Applicant Records'}
+              {activeTab === 'applicants' && (isJunior ? 'My Applicant Records' : 'Applicant Records')}
               {activeTab === 'analytics' && 'Analytics & Reports'}
               {activeTab === 'activity' && 'Verification Activity'}
             </h2>
@@ -278,7 +302,7 @@ export default function AdminDashboard() {
             <div className="card" style={{ marginTop: '1.5rem' }}>
               <div className="chart-title" style={{ marginBottom: '1rem' }}>Recent Verifications</div>
               <div className="recent-list">
-                {applicants.slice(0, 5).map(a => (
+                {recent.map(a => (
                   <div key={a.id} className="recent-item">
                     <div className="recent-avatar">{a.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
                     <div className="recent-info">
@@ -294,7 +318,7 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                 ))}
-                {!loading && applicants.length === 0 && <p className="text-muted text-small">No applicants yet.</p>}
+                {!loading && recent.length === 0 && <p className="text-muted text-small">No applicants yet.</p>}
               </div>
             </div>
           </div>
@@ -310,23 +334,23 @@ export default function AdminDashboard() {
                   className="search-input"
                   placeholder="Search by name, app number or ID..."
                   value={search}
-                  onChange={e => setSearch(e.target.value)}
+                  onChange={e => updateSearch(e.target.value)}
                 />
               </div>
               <div className="filter-chips">
-                <select id="filter-status" className="form-select" style={{ width: 'auto', padding: '0.5rem 2rem 0.5rem 0.875rem' }} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                <select id="filter-status" className="form-select" style={{ width: 'auto', padding: '0.5rem 2rem 0.5rem 0.875rem' }} value={filterStatus} onChange={e => updateFilterStatus(e.target.value)}>
                   <option value="all">All Status</option>
                   <option value="verified">Verified</option>
                   <option value="pending">Pending</option>
                   <option value="failed">Failed</option>
                   <option value="flagged">Flagged</option>
                 </select>
-                <select id="filter-exam" className="form-select" style={{ width: 'auto', padding: '0.5rem 2rem 0.5rem 0.875rem' }} value={filterExam} onChange={e => setFilterExam(e.target.value)}>
+                <select id="filter-exam" className="form-select" style={{ width: 'auto', padding: '0.5rem 2rem 0.5rem 0.875rem' }} value={filterExam} onChange={e => updateFilterExam(e.target.value)}>
                   <option value="all">All Exams</option>
                   <option value="WAEC">WAEC</option>
                   <option value="NECO">NECO</option>
                 </select>
-                <span className="text-muted text-small">{filtered.length} records</span>
+                <span className="text-muted text-small">{total.toLocaleString()} records</span>
               </div>
             </div>
 
@@ -346,7 +370,7 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.map((a) => (
+                    {applicants.map((a) => (
                       <React.Fragment key={a.id}>
                         <tr
                           id={`row-${a.id}`}
@@ -435,6 +459,19 @@ export default function AdminDashboard() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="pagination-bar">
+                <span className="text-muted text-small">
+                  Page {page} of {totalPages} · {total.toLocaleString()} total
+                </span>
+                <div className="flex gap-1">
+                  <button className="btn btn-secondary btn-sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
+                    <ChevronLeft size={14} /> Prev
+                  </button>
+                  <button className="btn btn-secondary btn-sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
+                    Next <ChevronRight size={14} />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
