@@ -1,0 +1,5 @@
+# Test files must never be deployed as serverless functions — anything
+# under /api gets auto-detected as a route unless excluded here, and these
+# import vitest (a devDependency, not present in the production bundle).
+**/*.test.js
+vitest.config.js
