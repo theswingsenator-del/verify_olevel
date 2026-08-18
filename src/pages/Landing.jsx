@@ -106,13 +106,6 @@ export default function Landing() {
   return (
     <div className="landing">
       <div className="paper-grain" />
-      <div className="wip-badge">
-        <span className="wip-badge-dot" />
-        <span className="wip-badge-text">
-          <strong>Project In Progress</strong>
-          <span className="wip-badge-sub">Oladele Emmanuel Biodun</span>
-        </span>
-      </div>
 
       <header className="landing-header">
         <div className="container">
@@ -128,6 +121,13 @@ export default function Landing() {
             <a href="#features">Features</a>
             <a href="#how">How It Works</a>
           </nav>
+          <div className="wip-badge">
+            <span className="wip-badge-dot" />
+            <span className="wip-badge-text">
+              <strong>Project In Progress</strong>
+              <span className="wip-badge-sub">Oladele Emmanuel Biodun</span>
+            </span>
+          </div>
         </div>
       </header>
 
