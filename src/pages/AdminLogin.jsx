@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, LogIn } from 'lucide-react';
+import { Eye, EyeOff, LogIn, ShieldCheck, BarChart3, Zap, Flag, AlertTriangle, ArrowRight } from 'lucide-react';
 import sealMark from '../assets/seal-mark.svg';
 import './AdminLogin.css';
 
@@ -63,14 +63,14 @@ export default function AdminLogin() {
 
         <div className="login-features">
           {[
-            { icon: '🔒', text: 'Role-based access per officer' },
-            { icon: '📊', text: 'Live verification dashboard' },
-            { icon: '⚡', text: 'Batch WAEC/NECO processing' },
-            { icon: '🚩', text: 'Automated fraud flagging' },
-          ].map((f, i) => (
+            { Icon: ShieldCheck, text: 'Role-based access per officer' },
+            { Icon: BarChart3, text: 'Live verification dashboard' },
+            { Icon: Zap, text: 'Batch WAEC/NECO processing' },
+            { Icon: Flag, text: 'Automated fraud flagging' },
+          ].map(({ Icon, text }, i) => (
             <div key={i} className="login-feature-item">
-              <span>{f.icon}</span>
-              <span>{f.text}</span>
+              <span className="login-feature-icon"><Icon size={16} /></span>
+              <span>{text}</span>
             </div>
           ))}
         </div>
@@ -127,7 +127,7 @@ export default function AdminLogin() {
 
             {error && (
               <div className="alert alert-error">
-                <span>⚠</span>
+                <AlertTriangle size={16} />
                 <span>{error}</span>
               </div>
             )}
@@ -153,7 +153,7 @@ export default function AdminLogin() {
               style={{ color: 'var(--color-gold)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.75rem' }}
               onClick={() => navigate('/verify')}
             >
-              Verify your results here →
+              Verify your results here <ArrowRight size={12} style={{ display: 'inline', verticalAlign: '-1px' }} />
             </button>
           </p>
         </div>
