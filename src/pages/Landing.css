@@ -2,28 +2,35 @@
 .landing { min-height: 100vh; position: relative; overflow-x: hidden; background: var(--color-paper); }
 
 /* ── WIP Ribbon ── */
-.wip-ribbon-wrap {
-  position: fixed; top: 0; right: 0; width: 190px; height: 190px;
-  overflow: hidden; z-index: 200; pointer-events: none;
+.wip-badge {
+  position: fixed; top: 1.1rem; right: 1.1rem; z-index: 200;
+  display: flex; align-items: center; gap: 0.6rem;
+  background: linear-gradient(145deg, var(--color-navy), #14224a);
+  border: 1px solid rgba(201, 169, 110, 0.4);
+  border-radius: 999px;
+  padding: 0.55rem 1rem 0.55rem 0.85rem;
+  box-shadow: 0 8px 24px rgba(10, 26, 61, 0.28), inset 0 1px 0 rgba(255,255,255,0.06);
+  pointer-events: none;
 }
-.wip-ribbon {
-  position: absolute; top: 34px; right: -56px; width: 260px;
-  transform: rotate(45deg);
-  background: var(--color-navy);
-  box-shadow: 0 4px 16px rgba(10, 26, 61, 0.35);
-  padding: 0.4rem 0;
-  text-align: center;
+.wip-badge-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  background: var(--color-gold);
+  box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.22);
+  animation: wipPulse 2.2s ease-in-out infinite;
 }
-.wip-ribbon span {
-  display: block; line-height: 1.5;
-  font-size: 0.625rem; font-weight: 700; letter-spacing: 0.03em;
-  color: var(--color-gold); white-space: nowrap;
-  text-transform: uppercase;
+@keyframes wipPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.wip-badge-text { display: flex; flex-direction: column; line-height: 1.25; }
+.wip-badge-text strong {
+  font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--color-gold);
+}
+.wip-badge-sub {
+  font-size: 0.625rem; color: rgba(248, 243, 231, 0.62); font-weight: 500;
 }
 @media (max-width: 640px) {
-  .wip-ribbon-wrap { width: 150px; height: 150px; }
-  .wip-ribbon { top: 26px; right: -58px; width: 210px; padding: 0.3rem 0; }
-  .wip-ribbon span { font-size: 0.5rem; }
+  .wip-badge { top: 0.75rem; right: 0.75rem; padding: 0.45rem 0.8rem 0.45rem 0.7rem; }
+  .wip-badge-text strong { font-size: 0.625rem; }
+  .wip-badge-sub { font-size: 0.5625rem; }
 }
 
 /* ── Header ── */
