@@ -282,7 +282,7 @@ export default function Landing() {
           <h2 className="section-title">Verified in <span className="gold-text">4 steps</span></h2>
           <div className="steps-timeline">
             {[
-              { n: '01', title: 'Applicant Submits', desc: 'The applicant enters their name, application number, exam body (WAEC/NECO), and scratch card token through the portal.' },
+              { n: '01', title: 'Applicant Submits', desc: 'The applicant enters their name, JAMB registration number, exam body (WAEC/NECO), and scratch card token through the portal.' },
               { n: '02', title: 'Format Validation', desc: "The system validates the token format and structure against WAEC and NECO formatting rules before querying the database." },
               { n: '03', title: 'Database Lookup', desc: 'The token is cross-referenced against the exam body database. Exhausted or duplicate tokens are immediately flagged.' },
               { n: '04', title: 'Result Confirmed', desc: 'All subjects and grades are returned, stored against the applicant record, and the status is updated to Verified.' },
