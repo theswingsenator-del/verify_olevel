@@ -7,7 +7,7 @@ import {
   TrendingUp, Eye, Activity
 } from 'lucide-react';
 import {
-  LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
+  AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts';
 import sealMark from '../assets/seal-mark.svg';
@@ -265,29 +265,49 @@ export default function AdminDashboard() {
                   <TrendingUp size={16} className="chart-icon" /> Verification Trend (7 Days)
                 </div>
                 <ResponsiveContainer width="100%" height={220}>
-                  <LineChart data={trendData} margin={{ top: 5, right: 10, left: -30, bottom: 0 }}>
-                    <CartesianGrid stroke={CHART_GRID} strokeDasharray="4 4" />
-                    <XAxis dataKey="date" tick={CHART_TICK} />
-                    <YAxis tick={CHART_TICK} />
-                    <Tooltip contentStyle={CHART_TOOLTIP} />
-                    <Legend wrapperStyle={{ fontSize: 11, color: '#98a0b4' }} />
-                    <Line type="monotone" dataKey="verified" stroke="#34c77f" strokeWidth={2} dot={false} name="Verified" />
-                    <Line type="monotone" dataKey="failed"   stroke="#e5534b" strokeWidth={2} dot={false} name="Failed" />
-                    <Line type="monotone" dataKey="flagged"  stroke="#e8823d" strokeWidth={2} dot={false} name="Flagged" />
-                  </LineChart>
+                  <AreaChart data={trendData} margin={{ top: 5, right: 10, left: -30, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="gradVerified" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#34c77f" stopOpacity={0.35} />
+                        <stop offset="100%" stopColor="#34c77f" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gradFailed" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#e5534b" stopOpacity={0.3} />
+                        <stop offset="100%" stopColor="#e5534b" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gradFlagged" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#e8823d" stopOpacity={0.3} />
+                        <stop offset="100%" stopColor="#e8823d" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke={CHART_GRID} strokeDasharray="3 6" vertical={false} />
+                    <XAxis dataKey="date" tick={CHART_TICK} axisLine={false} tickLine={false} />
+                    <YAxis tick={CHART_TICK} axisLine={false} tickLine={false} width={28} />
+                    <Tooltip contentStyle={CHART_TOOLTIP} cursor={{ stroke: 'rgba(201,169,110,0.25)', strokeWidth: 1 }} />
+                    <Legend wrapperStyle={{ fontSize: 11, color: '#98a0b4' }} iconType="circle" iconSize={8} />
+                    <Area type="monotone" dataKey="verified" stroke="#34c77f" strokeWidth={2.5} fill="url(#gradVerified)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} name="Verified" />
+                    <Area type="monotone" dataKey="failed"   stroke="#e5534b" strokeWidth={2.5} fill="url(#gradFailed)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} name="Failed" />
+                    <Area type="monotone" dataKey="flagged"  stroke="#e8823d" strokeWidth={2.5} fill="url(#gradFlagged)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} name="Flagged" />
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
 
               <div className="card chart-card chart-sm">
                 <div className="chart-title">Exam Body Split</div>
+                <div className="donut-wrap">
                 <ResponsiveContainer width="100%" height={160}>
                   <PieChart>
-                    <Pie data={[{ name: 'WAEC', value: examSplit.WAEC }, { name: 'NECO', value: examSplit.NECO }]} cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={4} dataKey="value">
+                    <Pie data={[{ name: 'WAEC', value: examSplit.WAEC }, { name: 'NECO', value: examSplit.NECO }]} cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={4} dataKey="value" stroke="none">
                       {['WAEC', 'NECO'].map((k) => <Cell key={k} fill={PIE_COLORS[k]} />)}
                     </Pie>
                     <Tooltip contentStyle={CHART_TOOLTIP} />
                   </PieChart>
                 </ResponsiveContainer>
+                <div className="donut-center">
+                  <div className="donut-center-value">{(examSplit.WAEC + examSplit.NECO).toLocaleString()}</div>
+                  <div className="donut-center-label">Total</div>
+                </div>
+                </div>
                 <div className="pie-legend">
                   {['WAEC', 'NECO'].map((k) => (
                     <div key={k} className="pie-legend-item">
