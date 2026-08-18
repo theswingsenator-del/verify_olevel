@@ -14,7 +14,7 @@ export default requireOfficer(async (req, res) => {
   const where = scopeToOfficer(buildApplicantsWhere(req.query), req.officer);
   const applicants = await prisma.applicant.findMany({ where, orderBy: { submittedAt: 'desc' } });
 
-  const header = ['ID', 'Name', 'App Number', 'Faculty', 'Exam Type', 'Year', 'Status', 'Submitted At'];
+  const header = ['ID', 'Name', 'JAMB Reg No', 'Faculty', 'Exam Type', 'Year', 'Status', 'Submitted At'];
   const rows = applicants.map((a) => [
     a.id, a.name, a.appNumber, a.faculty ?? '', a.examType, a.year, a.status, a.submittedAt.toISOString(),
   ]);

@@ -156,8 +156,8 @@ export default function ApplicantPortal() {
               </div>
             </div>
             <div className="form-group">
-              <label className="form-label">Application Number</label>
-              <input id="app-number" className="form-input" placeholder="e.g. UI/2024/SCI/002" value={formData.appNumber} onChange={e => update('appNumber', e.target.value)} />
+              <label className="form-label">JAMB Registration Number</label>
+              <input id="app-number" className="form-input" placeholder="e.g. 202412345678EG" value={formData.appNumber} onChange={e => update('appNumber', e.target.value)} />
             </div>
             <div className="form-group">
               <label className="form-label">Faculty / Department (optional)</label>
@@ -334,7 +334,7 @@ export default function ApplicantPortal() {
 
               <div className="alert alert-info" style={{ marginTop: '1rem', fontSize: '0.8125rem' }}>
                 <ShieldCheck size={14} />
-                Your results have been automatically recorded against your application number in the University of Ibadan system.
+                Your results have been automatically recorded against your JAMB registration number in the University of Ibadan system.
               </div>
             </div>
           </div>

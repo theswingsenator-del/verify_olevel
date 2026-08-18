@@ -18,7 +18,7 @@ const officers = [
 
 const examTokens = [
   {
-    token: 'WAEC-2024-A1B2C3D4E5', type: 'WAEC', year: '2024',
+    token: '487215039284', type: 'WAEC', year: '2024',
     candidateName: 'Adewale Ogundimu', centerNumber: 'LA001',
     results: [
       { subject: 'English Language', grade: 'A1' },
@@ -33,7 +33,7 @@ const examTokens = [
     ],
   },
   {
-    token: 'WAEC-2024-F6G7H8I9J0', type: 'WAEC', year: '2024',
+    token: '512873049561', type: 'WAEC', year: '2024',
     candidateName: 'Biodun Oladele', centerNumber: 'IM002',
     results: [
       { subject: 'English Language', grade: 'A1' },
@@ -48,7 +48,7 @@ const examTokens = [
     ],
   },
   {
-    token: 'WAEC-2023-K1L2M3N4O5', type: 'WAEC', year: '2023',
+    token: '639284710562', type: 'WAEC', year: '2023',
     candidateName: 'Emeka Nwachukwu', centerNumber: 'EN003',
     results: [
       { subject: 'English Language', grade: 'B2' },
@@ -62,9 +62,9 @@ const examTokens = [
       { subject: 'Civic Education', grade: 'C4' },
     ],
   },
-  { token: 'WAEC-2024-EXHAUSTED', type: 'WAEC', year: '2024', isUsed: true },
+  { token: '725103948267', type: 'WAEC', year: '2024', isUsed: true },
   {
-    token: 'NECO-2024-X1Y2Z3A4B5', type: 'NECO', year: '2024',
+    token: '918273645502', type: 'NECO', year: '2024',
     candidateName: 'Fatimah Ibrahim', centerNumber: 'KN001',
     results: [
       { subject: 'English Language', grade: 'A' },
@@ -79,7 +79,7 @@ const examTokens = [
     ],
   },
   {
-    token: 'NECO-2023-C6D7E8F9G0', type: 'NECO', year: '2023',
+    token: '837465920154', type: 'NECO', year: '2023',
     candidateName: 'Oluwaseun Adeyemi', centerNumber: 'OY002',
     results: [
       { subject: 'English Language', grade: 'B' },
@@ -96,16 +96,16 @@ const examTokens = [
 ];
 
 const applicants = [
-  { id: 'APP-2024-0001', name: 'Adewale Ogundimu', appNumber: 'UI/2024/ENG/001', faculty: 'Engineering', department: 'Computer Engineering', examType: 'WAEC', year: '2024', token: 'WAEC-2024-A1B2C3D4E5', status: 'verified', officerRefId: 'OFF001' },
-  { id: 'APP-2024-0002', name: 'Biodun Oladele', appNumber: 'UI/2024/SCI/002', faculty: 'Science', department: 'Physics', examType: 'WAEC', year: '2024', token: 'WAEC-2024-F6G7H8I9J0', status: 'verified', officerRefId: 'OFF002' },
-  { id: 'APP-2024-0003', name: 'Fatimah Ibrahim', appNumber: 'UI/2024/ART/003', faculty: 'Arts', department: 'Arabic & Islamic Studies', examType: 'NECO', year: '2024', token: 'NECO-2024-X1Y2Z3A4B5', status: 'verified', officerRefId: 'OFF003' },
-  { id: 'APP-2024-0004', name: 'Tunde Bakare', appNumber: 'UI/2024/SOC/004', faculty: 'Social Sciences', department: 'Economics', examType: 'WAEC', year: '2023', token: 'WAEC-2023-INVALID-999', status: 'failed', officerRefId: 'OFF001', failReason: 'INVALID_TOKEN' },
-  { id: 'APP-2024-0005', name: 'Oluwaseun Adeyemi', appNumber: 'UI/2024/EDU/005', faculty: 'Education', department: 'Education & Biology', examType: 'NECO', year: '2023', token: 'NECO-2023-C6D7E8F9G0', status: 'verified', officerRefId: 'OFF002' },
-  { id: 'APP-2024-0006', name: 'Aisha Mohammed', appNumber: 'UI/2024/LAW/006', faculty: 'Law', department: 'Law', examType: 'WAEC', year: '2024', token: 'WAEC-2024-EXHAUSTED', status: 'flagged', officerRefId: 'OFF004', failReason: 'EXHAUSTED_TOKEN' },
-  { id: 'APP-2024-0007', name: 'Emeka Nwachukwu', appNumber: 'UI/2024/AGR/007', faculty: 'Agriculture', department: 'Agronomy', examType: 'WAEC', year: '2023', token: 'WAEC-2023-K1L2M3N4O5', status: 'verified', officerRefId: 'OFF005' },
-  { id: 'APP-2024-0008', name: 'Blessing Okeke', appNumber: 'UI/2024/MED/008', faculty: 'Medicine', department: 'Medicine & Surgery', examType: 'WAEC', year: '2024', token: 'WAEC-2024-PENDING', status: 'pending' },
-  { id: 'APP-2024-0009', name: 'Yusuf Abubakar', appNumber: 'UI/2024/SCI/009', faculty: 'Science', department: 'Chemistry', examType: 'NECO', year: '2024', token: 'NECO-2024-PENDING-002', status: 'pending' },
-  { id: 'APP-2024-0010', name: 'Grace Eze', appNumber: 'UI/2024/ENG/010', faculty: 'Engineering', department: 'Electrical Engineering', examType: 'WAEC', year: '2023', token: 'WAEC-2023-INVALID-456', status: 'failed', officerRefId: 'OFF003', failReason: 'INVALID_TOKEN' },
+  { id: 'APP-2024-0001', name: 'Adewale Ogundimu', appNumber: '202412345671EG', faculty: 'Engineering', department: 'Computer Engineering', examType: 'WAEC', year: '2024', token: '487215039284', status: 'verified', officerRefId: 'OFF001' },
+  { id: 'APP-2024-0002', name: 'Biodun Oladele', appNumber: '202412345672FA', faculty: 'Science', department: 'Physics', examType: 'WAEC', year: '2024', token: '512873049561', status: 'verified', officerRefId: 'OFF002' },
+  { id: 'APP-2024-0003', name: 'Fatimah Ibrahim', appNumber: '202412345673GB', faculty: 'Arts', department: 'Arabic & Islamic Studies', examType: 'NECO', year: '2024', token: '918273645502', status: 'verified', officerRefId: 'OFF003' },
+  { id: 'APP-2024-0004', name: 'Tunde Bakare', appNumber: '202312345674HC', faculty: 'Social Sciences', department: 'Economics', examType: 'WAEC', year: '2023', token: '100200300999', status: 'failed', officerRefId: 'OFF001', failReason: 'INVALID_TOKEN' },
+  { id: 'APP-2024-0005', name: 'Oluwaseun Adeyemi', appNumber: '202312345675ID', faculty: 'Education', department: 'Education & Biology', examType: 'NECO', year: '2023', token: '837465920154', status: 'verified', officerRefId: 'OFF002' },
+  { id: 'APP-2024-0006', name: 'Aisha Mohammed', appNumber: '202412345676JE', faculty: 'Law', department: 'Law', examType: 'WAEC', year: '2024', token: '725103948267', status: 'flagged', officerRefId: 'OFF004', failReason: 'EXHAUSTED_TOKEN' },
+  { id: 'APP-2024-0007', name: 'Emeka Nwachukwu', appNumber: '202312345677KF', faculty: 'Agriculture', department: 'Agronomy', examType: 'WAEC', year: '2023', token: '639284710562', status: 'verified', officerRefId: 'OFF005' },
+  { id: 'APP-2024-0008', name: 'Blessing Okeke', appNumber: '202412345678LG', faculty: 'Medicine', department: 'Medicine & Surgery', examType: 'WAEC', year: '2024', token: '200300400555', status: 'pending' },
+  { id: 'APP-2024-0009', name: 'Yusuf Abubakar', appNumber: '202412345679MH', faculty: 'Science', department: 'Chemistry', examType: 'NECO', year: '2024', token: '300400500666', status: 'pending' },
+  { id: 'APP-2024-0010', name: 'Grace Eze', appNumber: '202312345680NI', faculty: 'Engineering', department: 'Electrical Engineering', examType: 'WAEC', year: '2023', token: '400500600456', status: 'failed', officerRefId: 'OFF003', failReason: 'INVALID_TOKEN' },
 ];
 
 async function main() {
@@ -131,7 +131,7 @@ async function main() {
     const source = examTokens.find(t => t.token === a.token);
     await prisma.applicant.upsert({
       where: { id: a.id },
-      update: {},
+      update: { appNumber: a.appNumber, token: a.token },
       create: {
         ...a,
         results: source?.results ?? [],

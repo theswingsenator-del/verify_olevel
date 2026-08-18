@@ -49,15 +49,15 @@ export default function StatusLookup() {
           <form className="portal-step page-enter" onSubmit={handleSubmit}>
             <h3 className="step-title">Already Submitted?</h3>
             <p className="step-desc">
-              Enter your application number and last name to check the status of a
+              Enter your JAMB registration number and last name to check the status of a
               submission you&rsquo;ve already made — no need to re-enter your token.
             </p>
             <div className="form-group">
-              <label className="form-label">Application Number</label>
+              <label className="form-label">JAMB Registration Number</label>
               <input
                 id="status-app-number"
                 className="form-input"
-                placeholder="e.g. UI/2024/SCI/002"
+                placeholder="e.g. 202412345678EG"
                 value={appNumber}
                 onChange={e => setAppNumber(e.target.value)}
               />
@@ -76,7 +76,7 @@ export default function StatusLookup() {
             {state === 'not-found' && (
               <div className="alert alert-error">
                 <XCircle size={16} />
-                <span>No matching submission found. Check your application number and last name.</span>
+                <span>No matching submission found. Check your JAMB registration number and last name.</span>
               </div>
             )}
             {state === 'error' && (
