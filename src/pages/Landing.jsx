@@ -106,11 +106,12 @@ export default function Landing() {
   return (
     <div className="landing">
       <div className="paper-grain" />
-      <div className="wip-ribbon-wrap">
-        <div className="wip-ribbon">
-          <span>Oladele Emmanuel Biodun</span>
-          <span>Project In Progress</span>
-        </div>
+      <div className="wip-badge">
+        <span className="wip-badge-dot" />
+        <span className="wip-badge-text">
+          <strong>Project In Progress</strong>
+          <span className="wip-badge-sub">Oladele Emmanuel Biodun</span>
+        </span>
       </div>
 
       <header className="landing-header">
