@@ -106,9 +106,22 @@ function randomSubmittedAt() {
   return new Date(now - daysAgo * dayMs - Math.floor(Math.random() * dayMs));
 }
 
-function randomToken(examType, year) {
-  const hex = Math.random().toString(16).slice(2, 12).toUpperCase().padEnd(10, '0');
-  return `${examType}-${year}-${hex}`;
+function randomToken() {
+  // WAEC PIN and NECO Token are both real-world 12-digit numeric strings.
+  let digits = '';
+  for (let i = 0; i < 12; i++) digits += Math.floor(Math.random() * 10);
+  return digits;
+}
+
+const JAMB_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function randomJambRegNumber(year) {
+  // Real JAMB Registration Number shape: YYYY + 8 digits + 2 letters, e.g. 202412345678EG
+  let digits = '';
+  for (let i = 0; i < 8; i++) digits += Math.floor(Math.random() * 10);
+  const l1 = JAMB_LETTERS[Math.floor(Math.random() * 26)];
+  const l2 = JAMB_LETTERS[Math.floor(Math.random() * 26)];
+  return `${year}${digits}${l1}${l2}`;
 }
 
 const OFFICER_IDS = ['OFF001', 'OFF002', 'OFF003', 'OFF004', 'OFF005'];
@@ -140,7 +153,7 @@ async function main() {
       const department = pick(fac.departments);
       const examType = Math.random() < 0.7 ? 'WAEC' : 'NECO';
       const year = pick(YEARS);
-      const appNumber = `UI/${year}/${fac.code}/${String(seq).padStart(5, '0')}`;
+      const appNumber = randomJambRegNumber(year);
       seq++;
 
       const roll = Math.random();
@@ -163,7 +176,7 @@ async function main() {
 
       rows.push({
         name, appNumber, faculty: fac.faculty, department,
-        examType, year, token: randomToken(examType, year),
+        examType, year, token: randomToken(),
         status, results, failReason, officerRefId,
         submittedAt, verifiedAt,
       });

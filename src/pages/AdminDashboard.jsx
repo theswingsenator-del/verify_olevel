@@ -332,7 +332,7 @@ export default function AdminDashboard() {
                 <input
                   id="search-input"
                   className="search-input"
-                  placeholder="Search by name, app number or ID..."
+                  placeholder="Search by name, JAMB reg. no. or ID..."
                   value={search}
                   onChange={e => updateSearch(e.target.value)}
                 />
@@ -361,7 +361,7 @@ export default function AdminDashboard() {
                     <tr>
                       <th>#</th>
                       <th className="sortable" onClick={() => sort('name')}>Name <SortIcon field="name" sortField={sortField} sortDir={sortDir} /></th>
-                      <th>App Number</th>
+                      <th>JAMB Reg. No.</th>
                       <th>Faculty</th>
                       <th>Exam</th>
                       <th className="sortable" onClick={() => sort('status')}>Status <SortIcon field="status" sortField={sortField} sortDir={sortDir} /></th>
