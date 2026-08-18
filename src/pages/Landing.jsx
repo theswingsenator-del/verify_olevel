@@ -135,16 +135,17 @@ export default function Landing() {
           <div className="hero-left">
             <div className="hero-season-badge">
               <span className="badge-dot" />
-              2025/2026 Admissions Season · Now Live
+              Admissions Office · Post-UTME Screening, 2025/2026 Session
             </div>
             <h1 className="hero-headline">
               O&rsquo;Level Results<br />
-              Verification<br />
-              <span className="gold-text">Done Right.</span>
+              Verification, for the<br />
+              <span className="gold-text">Admissions Office.</span>
             </h1>
             <p className="hero-sub">
-              The University of Ibadan Admission Office now verifies WAEC &amp; NECO results
-              in seconds — eliminating the manual backlog that plagued every admissions cycle.
+              Every candidate screened at the University of Ibadan has their WAEC or NECO
+              result checked against the examination body before a file is considered
+              complete. This is the system that does that checking.
             </p>
             <div className="hero-cta-row">
               <button id="verify-now-btn" className="btn btn-primary btn-lg" onClick={() => navigate('/verify')}>
@@ -200,8 +201,8 @@ export default function Landing() {
             <div className="ba-card ba-before">
               <div className="ba-header">
                 <XCircle size={18} />
-                <span>Before VerifyUI</span>
-                <span className="ba-badge bad">Manual Process</span>
+                <span>The Old Way</span>
+                <span className="ba-badge bad">Staff-Driven</span>
               </div>
               <ul className="ba-list">
                 {[
@@ -229,8 +230,8 @@ export default function Landing() {
             <div className="ba-card ba-after">
               <div className="ba-header">
                 <CheckCircle2 size={18} />
-                <span>After VerifyUI</span>
-                <span className="ba-badge good">Automated</span>
+                <span>With This System</span>
+                <span className="ba-badge good">Self-Service</span>
               </div>
               <ul className="ba-list">
                 {[
@@ -305,11 +306,11 @@ export default function Landing() {
           <div className="cta-card">
             <div className="gold-rule" style={{ margin: '0 auto 1.25rem' }} />
             <div className="cta-inner">
-              <div className="cta-label">Ready to verify?</div>
+              <div className="cta-label">Before You Start</div>
               <h2>Have your WAEC or NECO<br />scratch card token ready.</h2>
               <p>
-                The verification process takes under 15 seconds. Your results will be
-                automatically linked to your University of Ibadan application.
+                Submission takes under a minute, and results come back in under 15 seconds.
+                Your result will be attached directly to your admission file.
               </p>
               <button id="cta-verify-btn" className="btn btn-primary btn-lg" onClick={() => navigate('/verify')}>
                 Start Verification <ArrowRight size={18} />
