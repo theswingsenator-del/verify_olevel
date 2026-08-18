@@ -46,7 +46,7 @@ function CertificateCard() {
         <div className="cert-name">Biodun Oladele</div>
         <div className="cert-meta">
           <span className="cert-badge">WAEC</span>
-          <span className="text-muted">2024 · UI/2024/SCI/002</span>
+          <span className="text-muted">2024 · 202412345672FA</span>
         </div>
         <div className="cert-grades-grid">
           {PREVIEW_GRADES.map((g) => (
