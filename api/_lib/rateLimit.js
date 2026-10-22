@@ -24,9 +24,22 @@ export const statusRatelimit = new Ratelimit({
   prefix: 'ratelimit:status',
 });
 
-/** Returns true (and 429s the response) if the request should be blocked. */
+/**
+ * Returns true (and 429s the response) if the request should be blocked.
+ * Fails open: if the rate-limit store itself is unreachable (e.g. the Redis
+ * instance is down), the request is allowed through rather than every
+ * endpoint that calls this returning a 500. Rate limiting degrades; core
+ * verification does not.
+ */
 export async function enforceRateLimit(res, limiter, key) {
-  const { success, reset } = await limiter.limit(key);
+  let result;
+  try {
+    result = await limiter.limit(key);
+  } catch (err) {
+    console.error('[rateLimit] store unreachable, failing open:', err?.message ?? err);
+    return false;
+  }
+  const { success, reset } = result;
   if (!success) {
     res.setHeader('Retry-After', Math.ceil((reset - Date.now()) / 1000));
     res.status(429).json({ error: 'RATE_LIMITED', message: 'Too many attempts. Please try again shortly.' });
