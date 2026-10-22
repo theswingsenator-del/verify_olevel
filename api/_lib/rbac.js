@@ -6,8 +6,17 @@ export function getOfficerTier(role) {
   return 'officer';
 }
 
-/** Junior officers are scoped to applicants assigned to them; everyone else sees all. */
+/** Supervisors see everything; junior and ordinary officers only see applicants assigned to them. */
+export function canSeeAll(officer) {
+  return getOfficerTier(officer.role) === 'supervisor';
+}
+
 export function scopeToOfficer(where, officer) {
-  if (getOfficerTier(officer.role) !== 'junior') return where;
+  if (canSeeAll(officer)) return where;
   return { ...where, officerRefId: officer.sub };
+}
+
+/** Only supervisors may decide flagged cases and manage officer accounts. */
+export function isSupervisor(officer) {
+  return getOfficerTier(officer.role) === 'supervisor';
 }

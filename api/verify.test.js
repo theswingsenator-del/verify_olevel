@@ -5,6 +5,8 @@ const mockPrisma = vi.hoisted(() => ({
   examToken: { findUnique: vi.fn(), updateMany: vi.fn() },
   applicant: { create: vi.fn(async (args) => ({ id: 'test-applicant-id', ...args.data })) },
   verificationLog: { create: vi.fn(async () => ({})) },
+  officer: { findMany: vi.fn(async () => []) },
+  courseRequirement: { findUnique: vi.fn(async () => null) },
 }));
 const mockEnforceRateLimit = vi.hoisted(() => vi.fn(async () => false));
 
@@ -25,6 +27,9 @@ function makeReq(body) {
 beforeEach(() => {
   vi.clearAllMocks();
   mockEnforceRateLimit.mockResolvedValue(false);
+  mockPrisma.officer.findMany.mockResolvedValue([]);
+  mockPrisma.courseRequirement.findUnique.mockResolvedValue(null);
+  delete process.env.VERIFY_PROVIDER;
 });
 
 describe('POST /api/verify', () => {
@@ -109,5 +114,82 @@ describe('POST /api/verify', () => {
     await handler(req, res);
     expect(res.statusCode).toBe(429);
     expect(mockPrisma.examToken.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('assigns each new submission to the least-loaded active officer', async () => {
+    mockPrisma.officer.findMany.mockResolvedValue([
+      { id: 'OFF001', _count: { applicants: 5 } },
+      { id: 'OFF004', _count: { applicants: 1 } },
+      { id: 'OFF002', _count: { applicants: 3 } },
+    ]);
+    mockPrisma.examToken.findUnique.mockResolvedValue(null);
+    const res = httpMocks.createResponse();
+    await handler(makeReq(VALID_BODY), res);
+    expect(mockPrisma.applicant.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ officerRefId: 'OFF004' }),
+    }));
+  });
+
+  it('writes the failure reason into the audit log', async () => {
+    mockPrisma.examToken.findUnique.mockResolvedValue(null);
+    const res = httpMocks.createResponse();
+    await handler(makeReq(VALID_BODY), res);
+    expect(mockPrisma.verificationLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'verify', result: 'failed', reason: 'INVALID_TOKEN' }),
+    });
+  });
+
+  it('checks subject/grade eligibility against the chosen course when one is submitted', async () => {
+    mockPrisma.courseRequirement.findUnique.mockResolvedValue({
+      id: 'CR001', courseName: 'Mechanical Engineering',
+      compulsorySubjects: ['English Language', 'Mathematics', 'Physics', 'Chemistry'],
+      optionalSubjects: [], optionalCount: 0, minCredits: 5,
+    });
+    mockPrisma.examToken.findUnique.mockResolvedValue({
+      type: 'WAEC', isUsed: false, candidateName: 'Adewale Ogundimu', year: '2024', centerNumber: 'LA001',
+      results: [
+        { subject: 'English Language', grade: 'B2' }, { subject: 'Mathematics', grade: 'A1' },
+        { subject: 'Physics', grade: 'B3' }, { subject: 'Chemistry', grade: 'C4' },
+        { subject: 'Biology', grade: 'C6' },
+      ],
+    });
+    mockPrisma.examToken.updateMany.mockResolvedValue({ count: 1 });
+    const req = makeReq({ ...VALID_BODY, courseRequirementId: 'CR001' });
+    const res = httpMocks.createResponse();
+    await handler(req, res);
+    const body = res._getJSONData();
+    expect(body.data.meetsRequirement).toBe(true);
+    expect(body.data.courseName).toBe('Mechanical Engineering');
+    expect(mockPrisma.applicant.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ courseRequirementId: 'CR001', meetsRequirement: true }),
+    }));
+  });
+
+  it('marks a genuinely verified token as not meeting the course requirement when a subject is missing', async () => {
+    mockPrisma.courseRequirement.findUnique.mockResolvedValue({
+      id: 'CR001', courseName: 'Mechanical Engineering',
+      compulsorySubjects: ['English Language', 'Mathematics', 'Physics', 'Chemistry'],
+      optionalSubjects: [], optionalCount: 0, minCredits: 5,
+    });
+    mockPrisma.examToken.findUnique.mockResolvedValue({
+      type: 'WAEC', isUsed: false, candidateName: 'Adewale Ogundimu', year: '2024', centerNumber: 'LA001',
+      results: [{ subject: 'English Language', grade: 'B2' }, { subject: 'Mathematics', grade: 'A1' }],
+    });
+    mockPrisma.examToken.updateMany.mockResolvedValue({ count: 1 });
+    const req = makeReq({ ...VALID_BODY, courseRequirementId: 'CR001' });
+    const res = httpMocks.createResponse();
+    await handler(req, res);
+    const body = res._getJSONData();
+    expect(body.success).toBe(true); // the token itself is genuine and unused
+    expect(body.data.meetsRequirement).toBe(false); // but the candidate doesn't meet the course's requirement
+  });
+
+  it('returns 503 when the live provider is selected but not configured', async () => {
+    process.env.VERIFY_PROVIDER = 'live';
+    const res = httpMocks.createResponse();
+    await handler(makeReq(VALID_BODY), res);
+    expect(res.statusCode).toBe(503);
+    expect(res._getJSONData().error).toBe('PROVIDER_UNAVAILABLE');
+    expect(mockPrisma.applicant.create).not.toHaveBeenCalled();
   });
 });

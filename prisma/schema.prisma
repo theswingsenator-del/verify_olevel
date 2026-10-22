@@ -17,6 +17,30 @@ enum ApplicantStatus {
   verified
   failed
   flagged
+  approved
+  rejected
+}
+
+// A course's O'Level entry requirement: compulsory subjects (all must be at
+// least a credit), an optional pool to pick a number of credits from, and the
+// overall minimum credit count. Sourced from UI's own published admissions
+// rule plus JAMB's UTME subject-combination brochure; editable by a
+// supervisor so the list can be corrected or extended without a redeploy.
+model CourseRequirement {
+  id                 String   @id @default(cuid())
+  courseName         String   @unique
+  compulsorySubjects String[]
+  optionalSubjects   String[]
+  optionalCount      Int      @default(0)
+  minCredits         Int      @default(5)
+  active             Boolean  @default(true)
+  updatedByOfficerId String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  applicants Applicant[]
+
+  @@index([active])
 }
 
 model Officer {
@@ -25,6 +49,7 @@ model Officer {
   role         String
   avatar       String
   passwordHash String
+  active       Boolean  @default(true)
   createdAt    DateTime @default(now())
 
   applicants Applicant[]
@@ -58,6 +83,15 @@ model Applicant {
   results      Json?
   failReason   String?
 
+  // Academic eligibility is tracked separately from token authenticity
+  // (`status` above): a token can be genuine and unused while the candidate
+  // still falls short of the course's subject/grade requirement, or vice
+  // versa an invalid token means no eligibility check ran at all.
+  courseRequirementId String?
+  courseRequirement   CourseRequirement? @relation(fields: [courseRequirementId], references: [id])
+  meetsRequirement    Boolean?
+  requirementDetail   Json?
+
   officerRefId String?
   officer      Officer?         @relation(fields: [officerRefId], references: [id])
 
@@ -67,6 +101,7 @@ model Applicant {
   @@index([appNumber])
   @@index([officerRefId])
   @@index([submittedAt])
+  @@index([courseRequirementId])
 }
 
 model VerificationLog {
@@ -77,6 +112,7 @@ model VerificationLog {
   action           String
   result           String
   ip               String?
+  reason           String?
   createdAt        DateTime @default(now())
 
   actingOfficerId  String?
