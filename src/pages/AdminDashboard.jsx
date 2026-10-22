@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, CheckCircle2, Clock, AlertTriangle,
   XCircle, LogOut, Search, Download, RefreshCw,
   ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Flag, BarChart2,
-  TrendingUp, Eye, Activity
+  TrendingUp, Eye, Activity, ThumbsUp, ThumbsDown, UserCog
 } from 'lucide-react';
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -18,7 +18,11 @@ const STATUS_META = {
   pending:  { label: 'Pending',  cls: 'badge-pending',  icon: <Clock size={11} /> },
   failed:   { label: 'Failed',   cls: 'badge-failed',   icon: <XCircle size={11} /> },
   flagged:  { label: 'Flagged',  cls: 'badge-flagged',  icon: <AlertTriangle size={11} /> },
+  approved: { label: 'Approved', cls: 'badge-verified', icon: <CheckCircle2 size={11} /> },
+  rejected: { label: 'Rejected', cls: 'badge-failed',   icon: <XCircle size={11} /> },
 };
+
+const OFFICER_ROLES = ['Junior Admissions Officer', 'Admissions Officer', 'Senior Admissions Officer', 'Admissions Supervisor'];
 
 const FAIL_REASONS = {
   INVALID_TOKEN: 'Invalid Token',
@@ -65,7 +69,11 @@ export default function AdminDashboard() {
   const [sortDir, setSortDir] = useState('desc');
   const [loading, setLoading] = useState(true);
 
-  const isJunior = officer && officerTier(officer.role) === 'junior';
+  const isSupervisor = !!officer && officerTier(officer.role) === 'supervisor';
+  const isScoped = !!officer && !isSupervisor; // officers only see applicants assigned to them
+  const [officers, setOfficers] = useState([]);
+  const [newOfficer, setNewOfficer] = useState({ name: '', role: OFFICER_ROLES[1], password: '' });
+  const [officerMsg, setOfficerMsg] = useState('');
 
   useEffect(() => {
     fetch('/api/auth/me').then((r) => r.ok ? r.json() : null).then(setOfficer);
@@ -121,6 +129,16 @@ export default function AdminDashboard() {
     ]).finally(() => setLoading(false));
   }, [applicantsQuery]);
 
+  const loadOfficers = useCallback(async () => {
+    const res = await fetch('/api/officers?manage=1');
+    if (res.ok) setOfficers(await res.json());
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'officers' || !isSupervisor) return;
+    fetch('/api/officers?manage=1').then((r) => (r.ok ? r.json() : [])).then(setOfficers);
+  }, [activeTab, isSupervisor]);
+
   useEffect(() => {
     if (activeTab !== 'activity') return;
     fetch('/api/activity').then((r) => (r.ok ? r.json() : [])).then(setActivity);
@@ -140,12 +158,49 @@ export default function AdminDashboard() {
     setExpandedRow(r => r === id ? null : id);
   }
 
-  async function flagApplicant(id) {
-    const res = await fetch(`/api/applicants/${id}/flag`, { method: 'PATCH' });
+  async function reviewApplicant(id, action) {
+    const res = await fetch(`/api/applicants/${id}/review`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    });
     if (res.ok) {
-      setApplicants(prev => prev.map(a => a.id === id ? { ...a, status: 'flagged' } : a));
+      const status = { flag: 'flagged', approve: 'approved', reject: 'rejected' }[action];
+      setApplicants(prev => prev.map(a => a.id === id ? { ...a, status } : a));
       loadStats();
     }
+  }
+
+  async function addOfficer(e) {
+    e.preventDefault();
+    setOfficerMsg('');
+    const res = await fetch('/api/officers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newOfficer),
+    });
+    if (res.ok) {
+      setNewOfficer({ name: '', role: OFFICER_ROLES[1], password: '' });
+      setOfficerMsg('Officer added.');
+      loadOfficers();
+    } else {
+      const body = await res.json().catch(() => ({}));
+      setOfficerMsg(body.message || 'Could not add officer.');
+    }
+  }
+
+  async function setOfficerActive(id, active) {
+    setOfficerMsg('');
+    const res = await fetch('/api/officers', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, active }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setOfficerMsg(body.message || 'Could not update officer.');
+    }
+    loadOfficers();
   }
 
   async function exportCSV() {
@@ -179,9 +234,10 @@ export default function AdminDashboard() {
         <nav className="sidebar-nav">
           {[
             { key: 'overview', icon: <LayoutDashboard size={18} />, label: 'Overview' },
-            { key: 'applicants', icon: <Users size={18} />, label: isJunior ? 'My Applicants' : 'Applicants' },
+            { key: 'applicants', icon: <Users size={18} />, label: isScoped ? 'My Applicants' : 'Applicants' },
             { key: 'analytics', icon: <BarChart2 size={18} />, label: 'Analytics' },
             { key: 'activity', icon: <Activity size={18} />, label: 'Activity' },
+            ...(isSupervisor ? [{ key: 'officers', icon: <UserCog size={18} />, label: 'Officers' }] : []),
           ].map(item => (
             <button
               key={item.key}
@@ -217,9 +273,10 @@ export default function AdminDashboard() {
           <div>
             <h2 className="topbar-title">
               {activeTab === 'overview' && 'Dashboard Overview'}
-              {activeTab === 'applicants' && (isJunior ? 'My Applicant Records' : 'Applicant Records')}
+              {activeTab === 'applicants' && (isScoped ? 'My Applicant Records' : 'Applicant Records')}
               {activeTab === 'analytics' && 'Analytics & Reports'}
               {activeTab === 'activity' && 'Verification Activity'}
+              {activeTab === 'officers' && 'Manage Officers'}
             </h2>
             <p className="topbar-sub">
               Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}{officer ? `, ${officer.name?.split(' ')[0]}` : ''} &nbsp;·&nbsp; {new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}
@@ -364,6 +421,8 @@ export default function AdminDashboard() {
                   <option value="pending">Pending</option>
                   <option value="failed">Failed</option>
                   <option value="flagged">Flagged</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
                 </select>
                 <select id="filter-exam" className="form-select" style={{ width: 'auto', padding: '0.5rem 2rem 0.5rem 0.875rem' }} value={filterExam} onChange={e => updateFilterExam(e.target.value)}>
                   <option value="all">All Exams</option>
@@ -431,14 +490,32 @@ export default function AdminDashboard() {
                               >
                                 <Eye size={13} />
                               </button>
-                              {a.status !== 'flagged' && a.status !== 'verified' && (
+                              {!['flagged', 'verified', 'approved', 'rejected'].includes(a.status) && (
                                 <button
                                   className="btn btn-danger btn-sm"
                                   title="Flag applicant"
-                                  onClick={() => flagApplicant(a.id)}
+                                  onClick={() => reviewApplicant(a.id, 'flag')}
                                 >
                                   <Flag size={13} />
                                 </button>
+                              )}
+                              {isSupervisor && a.status === 'flagged' && (
+                                <>
+                                  <button
+                                    className="btn btn-secondary btn-sm"
+                                    title="Approve flagged case"
+                                    onClick={() => reviewApplicant(a.id, 'approve')}
+                                  >
+                                    <ThumbsUp size={13} />
+                                  </button>
+                                  <button
+                                    className="btn btn-danger btn-sm"
+                                    title="Reject flagged case"
+                                    onClick={() => reviewApplicant(a.id, 'reject')}
+                                  >
+                                    <ThumbsDown size={13} />
+                                  </button>
+                                </>
                               )}
                             </div>
                           </td>
@@ -564,7 +641,8 @@ export default function AdminDashboard() {
                       <th>Applicant</th>
                       <th>Token</th>
                       <th>Result</th>
-                      <th>IP</th>
+                      <th>Reason</th>
+                      <th>By</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -577,12 +655,66 @@ export default function AdminDashboard() {
                         <td>
                           <div className={`badge ${STATUS_META[log.result]?.cls || 'badge-pending'}`}>{log.result}</div>
                         </td>
-                        <td className="text-small text-muted mono">{log.ip}</td>
+                        <td className="text-small text-muted">{log.reason ? (FAIL_REASONS[log.reason] || log.reason) : '—'}</td>
+                        <td className="text-small text-muted">{log.actingOfficer ? log.actingOfficer.name : (log.ip ? `Candidate (${log.ip})` : '—')}</td>
                       </tr>
                     ))}
                     {activity.length === 0 && (
-                      <tr><td colSpan={6} className="text-muted text-small" style={{ padding: '1.5rem', textAlign: 'center' }}>No activity recorded yet.</td></tr>
+                      <tr><td colSpan={7} className="text-muted text-small" style={{ padding: '1.5rem', textAlign: 'center' }}>No activity recorded yet.</td></tr>
                     )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'officers' && isSupervisor && (
+          <div className="page-enter">
+            <form className="card" onSubmit={addOfficer} style={{ padding: '1.25rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <div className="form-group" style={{ flex: '1 1 200px' }}>
+                <label className="form-label" htmlFor="new-officer-name">Full name</label>
+                <input id="new-officer-name" className="form-input" value={newOfficer.name} onChange={e => setNewOfficer(o => ({ ...o, name: e.target.value }))} required />
+              </div>
+              <div className="form-group" style={{ flex: '1 1 200px' }}>
+                <label className="form-label" htmlFor="new-officer-role">Role</label>
+                <select id="new-officer-role" className="form-select" value={newOfficer.role} onChange={e => setNewOfficer(o => ({ ...o, role: e.target.value }))}>
+                  {OFFICER_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </div>
+              <div className="form-group" style={{ flex: '1 1 180px' }}>
+                <label className="form-label" htmlFor="new-officer-password">Password (8+ characters)</label>
+                <input id="new-officer-password" type="password" className="form-input" minLength={8} value={newOfficer.password} onChange={e => setNewOfficer(o => ({ ...o, password: e.target.value }))} required />
+              </div>
+              <button type="submit" className="btn btn-primary btn-sm">Add officer</button>
+              {officerMsg && <span className="text-small text-muted" style={{ flexBasis: '100%' }}>{officerMsg}</span>}
+            </form>
+
+            <div className="card" style={{ padding: 0, overflow: 'hidden', marginTop: '1rem' }}>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>ID</th><th>Name</th><th>Role</th><th>Assigned</th><th>Status</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    {officers.map((o) => (
+                      <tr key={o.id} style={{ cursor: 'default' }}>
+                        <td className="mono text-small">{o.id}</td>
+                        <td><strong>{o.name}</strong></td>
+                        <td className="text-small text-muted">{o.role}</td>
+                        <td className="text-small">{o._count?.applicants ?? 0}</td>
+                        <td>
+                          <div className={`badge ${o.active ? 'badge-verified' : 'badge-failed'}`}>{o.active ? 'Active' : 'Deactivated'}</div>
+                        </td>
+                        <td>
+                          {o.id !== officer?.id && (
+                            <button className="btn btn-secondary btn-sm" onClick={() => setOfficerActive(o.id, !o.active)}>
+                              {o.active ? 'Deactivate' : 'Reactivate'}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>

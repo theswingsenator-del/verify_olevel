@@ -17,6 +17,8 @@ enum ApplicantStatus {
   verified
   failed
   flagged
+  approved
+  rejected
 }
 
 model Officer {
@@ -25,6 +27,7 @@ model Officer {
   role         String
   avatar       String
   passwordHash String
+  active       Boolean  @default(true)
   createdAt    DateTime @default(now())
 
   applicants Applicant[]
@@ -77,6 +80,7 @@ model VerificationLog {
   action           String
   result           String
   ip               String?
+  reason           String?
   createdAt        DateTime @default(now())
 
   actingOfficerId  String?

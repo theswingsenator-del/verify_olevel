@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getOfficerTier, scopeToOfficer } from './rbac.js';
+import { getOfficerTier, scopeToOfficer, isSupervisor, canSeeAll } from './rbac.js';
 
 describe('getOfficerTier', () => {
   it('detects junior officers', () => {
@@ -22,14 +22,27 @@ describe('getOfficerTier', () => {
 });
 
 describe('scopeToOfficer', () => {
-  it('adds an officerRefId scope for junior tier', () => {
+  it('scopes junior officers to their own applicants', () => {
     const where = scopeToOfficer({ status: 'verified' }, { sub: 'OFF004', role: 'Junior Admissions Officer' });
     expect(where).toEqual({ status: 'verified', officerRefId: 'OFF004' });
   });
 
-  it('leaves the where clause untouched for officer/supervisor tier', () => {
+  it('scopes ordinary and senior officers to their own applicants', () => {
+    expect(scopeToOfficer({}, { sub: 'OFF002', role: 'Admissions Officer' })).toEqual({ officerRefId: 'OFF002' });
+    expect(scopeToOfficer({}, { sub: 'OFF001', role: 'Senior Admissions Officer' })).toEqual({ officerRefId: 'OFF001' });
+  });
+
+  it('leaves the where clause untouched for supervisors', () => {
     const base = { status: 'verified' };
-    expect(scopeToOfficer(base, { sub: 'OFF001', role: 'Admissions Officer' })).toEqual(base);
     expect(scopeToOfficer(base, { sub: 'OFF005', role: 'Admissions Supervisor' })).toEqual(base);
+  });
+});
+
+describe('isSupervisor / canSeeAll', () => {
+  it('only supervisors may decide cases and see everything', () => {
+    expect(isSupervisor({ role: 'Admissions Supervisor' })).toBe(true);
+    expect(canSeeAll({ role: 'Admissions Supervisor' })).toBe(true);
+    expect(isSupervisor({ role: 'Admissions Officer' })).toBe(false);
+    expect(canSeeAll({ role: 'Junior Admissions Officer' })).toBe(false);
   });
 });

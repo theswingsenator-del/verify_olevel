@@ -51,7 +51,7 @@ describe('POST /api/auth/login', () => {
 
   it('401s on a wrong password', async () => {
     mockPrisma.officer.findUnique.mockResolvedValue({
-      id: 'OFF001', name: 'Dr. Taiwo Adeyemi', role: 'Senior Admissions Officer', avatar: 'TA', passwordHash,
+      id: 'OFF001', name: 'Dr. Taiwo Adeyemi', role: 'Senior Admissions Officer', avatar: 'TA', passwordHash, active: true,
     });
     const req = makeReq({ officerId: 'OFF001', password: 'wrong-password' });
     const res = httpMocks.createResponse();
@@ -61,7 +61,7 @@ describe('POST /api/auth/login', () => {
 
   it('logs in successfully and sets a session cookie', async () => {
     mockPrisma.officer.findUnique.mockResolvedValue({
-      id: 'OFF001', name: 'Dr. Taiwo Adeyemi', role: 'Senior Admissions Officer', avatar: 'TA', passwordHash,
+      id: 'OFF001', name: 'Dr. Taiwo Adeyemi', role: 'Senior Admissions Officer', avatar: 'TA', passwordHash, active: true,
     });
     const req = makeReq({ officerId: 'OFF001', password: 'officer123' });
     const res = httpMocks.createResponse();
@@ -69,6 +69,16 @@ describe('POST /api/auth/login', () => {
     expect(res.statusCode).toBe(200);
     expect(res._getJSONData()).toMatchObject({ id: 'OFF001', name: 'Dr. Taiwo Adeyemi' });
     expect(res.getHeader('Set-Cookie')).toMatch(/^officer_session=/);
+  });
+
+  it('401s for a deactivated officer even with the right password', async () => {
+    mockPrisma.officer.findUnique.mockResolvedValue({
+      id: 'OFF001', name: 'Dr. Taiwo Adeyemi', role: 'Senior Admissions Officer', avatar: 'TA', passwordHash, active: false,
+    });
+    const req = makeReq({ officerId: 'OFF001', password: 'officer123' });
+    const res = httpMocks.createResponse();
+    await handler(req, res);
+    expect(res.statusCode).toBe(401);
   });
 
   it('blocks when rate limited, without querying the database', async () => {

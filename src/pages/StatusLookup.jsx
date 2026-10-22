@@ -115,6 +115,8 @@ export default function StatusLookup() {
                   <div className="transcript-sub">
                     {result.status === 'verified' && 'Your O’Level result has been confirmed and recorded'}
                     {result.status === 'pending' && 'Your submission is still awaiting processing'}
+                    {result.status === 'approved' && 'Your submission was reviewed and approved by a supervisor'}
+                    {result.status === 'rejected' && 'Your submission was reviewed and rejected by a supervisor'}
                     {(result.status === 'failed' || result.status === 'flagged') && (result.failReason === 'EXHAUSTED_TOKEN' ? 'This token had already been used at time of submission' : 'This token could not be validated')}
                   </div>
                 </div>
@@ -123,7 +125,7 @@ export default function StatusLookup() {
               <div className="transcript-meta">
                 <span className="mono text-small">{result.appNumber}</span>
                 <span className="text-muted">·</span>
-                <span className={`badge ${result.status === 'verified' ? 'badge-verified' : result.status === 'pending' ? 'badge-pending' : result.status === 'flagged' ? 'badge-flagged' : 'badge-failed'}`}>
+                <span className={`badge ${(result.status === 'verified' || result.status === 'approved') ? 'badge-verified' : result.status === 'pending' ? 'badge-pending' : result.status === 'flagged' ? 'badge-flagged' : 'badge-failed'}`}>
                   {result.examType} {result.year}
                 </span>
               </div>
@@ -151,6 +153,8 @@ export default function StatusLookup() {
                     {result.status === 'pending' && 'An officer has not yet reviewed this submission.'}
                     {result.status === 'failed' && 'This submission could not be verified against the exam body database.'}
                     {result.status === 'flagged' && 'This submission has been flagged for manual review.'}
+                    {result.status === 'approved' && 'This submission was flagged for review and has since been approved.'}
+                    {result.status === 'rejected' && 'This submission was flagged for review and has since been rejected. Please contact the admission office.'}
                   </span>
                 </div>
               )}
