@@ -5,6 +5,7 @@ const mockPrisma = vi.hoisted(() => ({
   examToken: { findUnique: vi.fn(), updateMany: vi.fn() },
   applicant: { create: vi.fn(async (args) => ({ id: 'test-applicant-id', ...args.data })) },
   verificationLog: { create: vi.fn(async () => ({})) },
+  officer: { findMany: vi.fn(async () => []) },
 }));
 const mockEnforceRateLimit = vi.hoisted(() => vi.fn(async () => false));
 
@@ -25,6 +26,8 @@ function makeReq(body) {
 beforeEach(() => {
   vi.clearAllMocks();
   mockEnforceRateLimit.mockResolvedValue(false);
+  mockPrisma.officer.findMany.mockResolvedValue([]);
+  delete process.env.VERIFY_PROVIDER;
 });
 
 describe('POST /api/verify', () => {
@@ -109,5 +112,37 @@ describe('POST /api/verify', () => {
     await handler(req, res);
     expect(res.statusCode).toBe(429);
     expect(mockPrisma.examToken.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('assigns each new submission to the least-loaded active officer', async () => {
+    mockPrisma.officer.findMany.mockResolvedValue([
+      { id: 'OFF001', _count: { applicants: 5 } },
+      { id: 'OFF004', _count: { applicants: 1 } },
+      { id: 'OFF002', _count: { applicants: 3 } },
+    ]);
+    mockPrisma.examToken.findUnique.mockResolvedValue(null);
+    const res = httpMocks.createResponse();
+    await handler(makeReq(VALID_BODY), res);
+    expect(mockPrisma.applicant.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ officerRefId: 'OFF004' }),
+    }));
+  });
+
+  it('writes the failure reason into the audit log', async () => {
+    mockPrisma.examToken.findUnique.mockResolvedValue(null);
+    const res = httpMocks.createResponse();
+    await handler(makeReq(VALID_BODY), res);
+    expect(mockPrisma.verificationLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'verify', result: 'failed', reason: 'INVALID_TOKEN' }),
+    });
+  });
+
+  it('returns 503 when the live provider is selected but not configured', async () => {
+    process.env.VERIFY_PROVIDER = 'live';
+    const res = httpMocks.createResponse();
+    await handler(makeReq(VALID_BODY), res);
+    expect(res.statusCode).toBe(503);
+    expect(res._getJSONData().error).toBe('PROVIDER_UNAVAILABLE');
+    expect(mockPrisma.applicant.create).not.toHaveBeenCalled();
   });
 });

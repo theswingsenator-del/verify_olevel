@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   }
 
   const officer = await prisma.officer.findUnique({ where: { id: officerId } });
-  const valid = officer && (await bcrypt.compare(password, officer.passwordHash));
+  const valid = officer && officer.active && (await bcrypt.compare(password, officer.passwordHash));
   if (!valid) {
     res.status(401).json({ error: 'INVALID_CREDENTIALS', message: 'Incorrect password. Please try again.' });
     return;
