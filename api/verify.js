@@ -4,6 +4,7 @@ import { getClientIp } from './_lib/auth.js';
 import { enforceRateLimit, verifyRatelimit } from './_lib/rateLimit.js';
 import { getExamProvider, ProviderUnavailableError } from './_lib/examProvider.js';
 import { pickOfficerId } from './_lib/assign.js';
+import { checkRequirement } from './_lib/requirements.js';
 
 const schema = z.object({
   firstName: z.string().trim().min(1),
@@ -11,6 +12,7 @@ const schema = z.object({
   appNumber: z.string().trim().min(1),
   faculty: z.string().trim().optional().default(''),
   department: z.string().trim().optional().default(''),
+  courseRequirementId: z.string().trim().optional(),
   examType: z.enum(['WAEC', 'NECO']),
   examYear: z.string().trim().min(4).max(4),
   token: z.string().trim().min(6).transform((v) => v.toUpperCase()),
@@ -32,15 +34,31 @@ export default async function handler(req, res) {
 
   const provider = getExamProvider();
 
+  let courseRequirement = null;
+  if (data.courseRequirementId) {
+    courseRequirement = await prisma.courseRequirement.findUnique({ where: { id: data.courseRequirementId } });
+  }
+
   async function recordApplicant(status, failReason, results) {
     const officerRefId = await pickOfficerId();
+    // Eligibility is only meaningful once we have real results to check it
+    // against -- an invalid or exhausted token never reaches this with results.
+    let meetsRequirement = null;
+    let requirementDetail = null;
+    if (courseRequirement && results?.length) {
+      requirementDetail = checkRequirement(results, courseRequirement);
+      meetsRequirement = requirementDetail.meets;
+    }
     const applicant = await prisma.applicant.create({
       data: {
         officerRefId,
         name,
         appNumber: data.appNumber,
         faculty: data.faculty || null,
-        department: data.department || null,
+        department: courseRequirement?.courseName ?? data.department ?? null,
+        courseRequirementId: courseRequirement?.id ?? null,
+        meetsRequirement,
+        requirementDetail,
         examType: data.examType,
         year: data.examYear,
         token: data.token,
@@ -105,6 +123,9 @@ export default async function handler(req, res) {
       results: tokenRecord.results,
       appNumber: data.appNumber,
       applicantId: applicant.id,
+      courseName: courseRequirement?.courseName ?? null,
+      meetsRequirement: applicant.meetsRequirement,
+      requirementDetail: applicant.requirementDetail,
     },
   });
 }

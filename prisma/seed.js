@@ -3,6 +3,7 @@ import ws from 'ws';
 import { neonConfig } from '@neondatabase/serverless';
 import { PrismaNeon } from '@prisma/adapter-neon';
 import { PrismaClient } from '../generated/prisma/client.ts';
+import { checkRequirement } from '../api/_lib/requirements.js';
 
 neonConfig.webSocketConstructor = ws;
 const adapter = new PrismaNeon({ connectionString: process.env.DATABASE_URL_UNPOOLED });
@@ -63,6 +64,36 @@ const examTokens = [
     ],
   },
   { token: '725103948267', type: 'WAEC', year: '2024', isUsed: true },
+  // These three match the exact values the candidate portal's "Demo Tokens"
+  // buttons autofill (ApplicantPortal.jsx DEMO_TOKENS). They previously
+  // pointed at tokens that didn't exist in this table at all, so every demo
+  // click returned INVALID_TOKEN regardless of which button was pressed.
+  {
+    token: 'WAEC-2024-A1B2C3D4E5', type: 'WAEC', year: '2024',
+    candidateName: 'Chidinma Okonkwo', centerNumber: 'OY010',
+    results: [
+      { subject: 'English Language', grade: 'B2' },
+      { subject: 'Mathematics', grade: 'A1' },
+      { subject: 'Physics', grade: 'B3' },
+      { subject: 'Chemistry', grade: 'C4' },
+      { subject: 'Biology', grade: 'C6' },
+    ],
+  },
+  {
+    token: 'NECO-2024-X1Y2Z3A4B5', type: 'NECO', year: '2024',
+    candidateName: 'Ifeoma Chukwu', centerNumber: 'EN011',
+    results: [
+      { subject: 'English Language', grade: 'A' },
+      { subject: 'Mathematics', grade: 'B' },
+      { subject: 'Economics', grade: 'B' },
+      { subject: 'Government', grade: 'C' },
+      { subject: 'Literature in English', grade: 'C' },
+    ],
+  },
+  { token: 'WAEC-2024-EXHAUSTED', type: 'WAEC', year: '2024', isUsed: true },
+  // WAEC-FAKE-000000000 is deliberately absent: the portal's "Invalid Token"
+  // demo button is supposed to hit INVALID_TOKEN, which only works if
+  // nothing in this table matches it.
   {
     token: '918273645502', type: 'NECO', year: '2024',
     candidateName: 'Fatimah Ibrahim', centerNumber: 'KN001',
@@ -108,8 +139,37 @@ const applicants = [
   { id: 'APP-2024-0010', name: 'Grace Eze', appNumber: '202312345680NI', faculty: 'Engineering', department: 'Electrical Engineering', examType: 'WAEC', year: '2023', token: '400500600456', status: 'failed', officerRefId: 'OFF003', failReason: 'INVALID_TOKEN' },
 ];
 
+// O'Level subject/grade entry requirements. compulsorySubjects must ALL be at
+// credit level; optionalSubjects is a pool to pick optionalCount credits from
+// on top of that. minCredits is UI's own published rule (5 credits in one
+// sitting). Sourced from UI's admissions office page (ui.edu.ng/node/2447,
+// English compulsory for all courses, Mathematics for science-based courses
+// and Economics) and JAMB's UTME subject-combination brochure, cross-checked
+// against multiple independent course listings. Only courses whose real rule
+// maps cleanly onto "all of these, plus N credits from this pool" are
+// seeded here; a course with a strict either/or compulsory subject (e.g.
+// Political Science's "Government or History") is left for a supervisor to
+// add by hand, since that shape isn't one this model can express precisely.
+const courseRequirements = [
+  { courseName: 'Medicine and Surgery', compulsorySubjects: ['English Language', 'Biology', 'Physics', 'Chemistry'], optionalSubjects: [], optionalCount: 0, minCredits: 5 },
+  { courseName: 'Nursing', compulsorySubjects: ['English Language', 'Physics', 'Biology', 'Chemistry'], optionalSubjects: [], optionalCount: 0, minCredits: 5 },
+  { courseName: 'Pharmacy', compulsorySubjects: ['English Language', 'Biology', 'Physics', 'Chemistry'], optionalSubjects: [], optionalCount: 0, minCredits: 5 },
+  { courseName: 'Biochemistry', compulsorySubjects: ['English Language', 'Biology', 'Physics', 'Chemistry'], optionalSubjects: [], optionalCount: 0, minCredits: 5 },
+  { courseName: 'Civil Engineering', compulsorySubjects: ['English Language', 'Mathematics', 'Physics', 'Chemistry'], optionalSubjects: [], optionalCount: 0, minCredits: 5 },
+  { courseName: 'Electrical/Electronics Engineering', compulsorySubjects: ['English Language', 'Mathematics', 'Physics', 'Chemistry'], optionalSubjects: [], optionalCount: 0, minCredits: 5 },
+  { courseName: 'Mechanical Engineering', compulsorySubjects: ['English Language', 'Mathematics', 'Physics', 'Chemistry'], optionalSubjects: [], optionalCount: 0, minCredits: 5 },
+  { courseName: 'Agricultural Engineering', compulsorySubjects: ['English Language', 'Mathematics', 'Physics', 'Chemistry'], optionalSubjects: [], optionalCount: 0, minCredits: 5 },
+  { courseName: 'Computer Science', compulsorySubjects: ['English Language', 'Mathematics', 'Physics'], optionalSubjects: ['Biology', 'Chemistry', 'Agricultural Science', 'Economics', 'Geography'], optionalCount: 1, minCredits: 5 },
+  { courseName: 'Architecture', compulsorySubjects: ['English Language', 'Physics', 'Mathematics'], optionalSubjects: ['Chemistry', 'Geography', 'Fine Art', 'Biology', 'Economics'], optionalCount: 1, minCredits: 5 },
+  { courseName: 'Economics', compulsorySubjects: ['English Language', 'Mathematics', 'Economics'], optionalSubjects: ['Government', 'History', 'Geography', 'Literature in English'], optionalCount: 1, minCredits: 5 },
+  { courseName: 'Accounting', compulsorySubjects: ['English Language', 'Mathematics', 'Economics'], optionalSubjects: ['Government', 'History', 'Geography', 'Literature in English'], optionalCount: 1, minCredits: 5 },
+  { courseName: 'Business Administration', compulsorySubjects: ['English Language', 'Mathematics', 'Economics'], optionalSubjects: ['Government', 'History', 'Geography', 'Literature in English'], optionalCount: 1, minCredits: 5 },
+  { courseName: 'Law', compulsorySubjects: ['English Language', 'Literature in English'], optionalSubjects: ['Economics', 'Government', 'History'], optionalCount: 2, minCredits: 5 },
+  { courseName: 'Mass Communication', compulsorySubjects: ['English Language', 'Literature in English'], optionalSubjects: ['Economics', 'Government', 'History'], optionalCount: 2, minCredits: 5 },
+];
+
 async function main() {
-  const passwordHash = await bcrypt.hash('officer123', 10);
+  const passwordHash = await bcrypt.hash('VerifyUI2026!', 10);
 
   for (const o of officers) {
     await prisma.officer.upsert({
@@ -140,7 +200,39 @@ async function main() {
     });
   }
 
-  console.log(`Seeded ${officers.length} officers, ${examTokens.length} exam tokens, ${applicants.length} applicants.`);
+  for (const c of courseRequirements) {
+    await prisma.courseRequirement.upsert({
+      where: { courseName: c.courseName },
+      update: c,
+      create: c,
+    });
+  }
+
+  // Demo pairing, so the dashboard shows both outcomes: a genuinely verified
+  // token whose candidate does meet the course requirement, and one that is
+  // just as genuinely verified but falls short on a specific subject --
+  // the distinction the lecturer's feedback was about.
+  const demoLinks = [
+    { applicantId: 'APP-2024-0001', courseName: 'Computer Science' },
+    { applicantId: 'APP-2024-0005', courseName: 'Civil Engineering' },
+  ];
+  for (const link of demoLinks) {
+    const req = await prisma.courseRequirement.findUnique({ where: { courseName: link.courseName } });
+    const applicant = await prisma.applicant.findUnique({ where: { id: link.applicantId } });
+    if (!req || !applicant?.results?.length) continue;
+    const detail = checkRequirement(applicant.results, req);
+    await prisma.applicant.update({
+      where: { id: link.applicantId },
+      data: {
+        department: req.courseName,
+        courseRequirementId: req.id,
+        meetsRequirement: detail.meets,
+        requirementDetail: detail,
+      },
+    });
+  }
+
+  console.log(`Seeded ${officers.length} officers, ${examTokens.length} exam tokens, ${applicants.length} applicants, ${courseRequirements.length} course requirements.`);
 }
 
 main()
