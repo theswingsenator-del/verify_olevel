@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, CheckCircle2, Clock, AlertTriangle,
   XCircle, LogOut, Search, Download, RefreshCw,
   ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Flag, BarChart2,
-  TrendingUp, Eye, Activity, ThumbsUp, ThumbsDown, UserCog
+  TrendingUp, Eye, Activity, ThumbsUp, ThumbsDown, UserCog, GraduationCap, Pencil
 } from 'lucide-react';
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -75,6 +75,14 @@ export default function AdminDashboard() {
   const [newOfficer, setNewOfficer] = useState({ name: '', role: OFFICER_ROLES[1], password: '' });
   const [officerMsg, setOfficerMsg] = useState('');
 
+  const [requirements, setRequirements] = useState([]);
+  const [newRequirement, setNewRequirement] = useState({
+    courseName: '', compulsorySubjects: '', optionalSubjects: '', optionalCount: 0, minCredits: 5,
+  });
+  const [requirementMsg, setRequirementMsg] = useState('');
+  const [editingRequirement, setEditingRequirement] = useState(null); // id of the row being edited
+  const [editDraft, setEditDraft] = useState(null);
+
   useEffect(() => {
     fetch('/api/auth/me').then((r) => r.ok ? r.json() : null).then(setOfficer);
   }, []);
@@ -137,6 +145,16 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (activeTab !== 'officers' || !isSupervisor) return;
     fetch('/api/officers?manage=1').then((r) => (r.ok ? r.json() : [])).then(setOfficers);
+  }, [activeTab, isSupervisor]);
+
+  const loadRequirements = useCallback(async () => {
+    const res = await fetch('/api/course-requirements?manage=1');
+    if (res.ok) setRequirements(await res.json());
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'requirements' || !isSupervisor) return;
+    fetch('/api/course-requirements?manage=1').then((r) => (r.ok ? r.json() : [])).then(setRequirements);
   }, [activeTab, isSupervisor]);
 
   useEffect(() => {
@@ -203,6 +221,78 @@ export default function AdminDashboard() {
     loadOfficers();
   }
 
+  function splitSubjects(text) {
+    return text.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+
+  async function addRequirement(e) {
+    e.preventDefault();
+    setRequirementMsg('');
+    const res = await fetch('/api/course-requirements', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseName: newRequirement.courseName,
+        compulsorySubjects: splitSubjects(newRequirement.compulsorySubjects),
+        optionalSubjects: splitSubjects(newRequirement.optionalSubjects),
+        optionalCount: Number(newRequirement.optionalCount) || 0,
+        minCredits: Number(newRequirement.minCredits) || 5,
+      }),
+    });
+    if (res.ok) {
+      setNewRequirement({ courseName: '', compulsorySubjects: '', optionalSubjects: '', optionalCount: 0, minCredits: 5 });
+      setRequirementMsg('Course requirement added.');
+      loadRequirements();
+    } else {
+      const body = await res.json().catch(() => ({}));
+      setRequirementMsg(body.message || 'Could not add that course requirement.');
+    }
+  }
+
+  function startEditRequirement(r) {
+    setEditingRequirement(r.id);
+    setEditDraft({
+      compulsorySubjects: r.compulsorySubjects.join(', '),
+      optionalSubjects: r.optionalSubjects.join(', '),
+      optionalCount: r.optionalCount,
+      minCredits: r.minCredits,
+    });
+  }
+
+  async function saveRequirementEdit(id) {
+    const res = await fetch('/api/course-requirements', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id,
+        compulsorySubjects: splitSubjects(editDraft.compulsorySubjects),
+        optionalSubjects: splitSubjects(editDraft.optionalSubjects),
+        optionalCount: Number(editDraft.optionalCount) || 0,
+        minCredits: Number(editDraft.minCredits) || 5,
+      }),
+    });
+    if (res.ok) {
+      setEditingRequirement(null);
+      loadRequirements();
+    } else {
+      const body = await res.json().catch(() => ({}));
+      setRequirementMsg(body.message || 'Could not save that edit.');
+    }
+  }
+
+  async function setRequirementActive(id, active) {
+    const res = await fetch('/api/course-requirements', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, active }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setRequirementMsg(body.message || 'Could not update that course requirement.');
+    }
+    loadRequirements();
+  }
+
   async function exportCSV() {
     const params = new URLSearchParams();
     if (search) params.set('search', search);
@@ -237,7 +327,10 @@ export default function AdminDashboard() {
             { key: 'applicants', icon: <Users size={18} />, label: isScoped ? 'My Applicants' : 'Applicants' },
             { key: 'analytics', icon: <BarChart2 size={18} />, label: 'Analytics' },
             { key: 'activity', icon: <Activity size={18} />, label: 'Activity' },
-            ...(isSupervisor ? [{ key: 'officers', icon: <UserCog size={18} />, label: 'Officers' }] : []),
+            ...(isSupervisor ? [
+              { key: 'officers', icon: <UserCog size={18} />, label: 'Officers' },
+              { key: 'requirements', icon: <GraduationCap size={18} />, label: 'Course Requirements' },
+            ] : []),
           ].map(item => (
             <button
               key={item.key}
@@ -277,6 +370,7 @@ export default function AdminDashboard() {
               {activeTab === 'analytics' && 'Analytics & Reports'}
               {activeTab === 'activity' && 'Verification Activity'}
               {activeTab === 'officers' && 'Manage Officers'}
+              {activeTab === 'requirements' && 'Course Requirements'}
             </h2>
             <p className="topbar-sub">
               Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}{officer ? `, ${officer.name?.split(' ')[0]}` : ''} &nbsp;·&nbsp; {new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}
@@ -541,6 +635,15 @@ export default function AdminDashboard() {
                                         </div>
                                       ))}
                                     </div>
+                                    {a.courseRequirementId && (
+                                      <div className={`alert ${a.meetsRequirement ? 'alert-success' : 'alert-warning'}`} style={{ marginTop: '0.75rem' }}>
+                                        {a.meetsRequirement ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
+                                        <span>
+                                          {a.meetsRequirement ? 'Meets' : 'Does not meet'} the O&rsquo;Level requirement for <strong>{a.department}</strong>.
+                                          {' '}A genuine, unused token does not by itself mean the candidate qualifies for the course applied to.
+                                        </span>
+                                      </div>
+                                    )}
                                   </>
                                 ) : (
                                   <div className="alert alert-warning">
@@ -713,6 +816,90 @@ export default function AdminDashboard() {
                             </button>
                           )}
                         </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'requirements' && isSupervisor && (
+          <div className="page-enter">
+            <div className="alert alert-info" style={{ marginBottom: '1rem' }}>
+              <GraduationCap size={14} />
+              A candidate who picks a course on the portal is checked against its requirement here: every
+              compulsory subject at credit level, enough credits from the optional list, and the overall
+              minimum credit count. Subject names must match how they appear on a WAEC/NECO transcript
+              (e.g. &ldquo;English Language&rdquo;, not &ldquo;English&rdquo;).
+            </div>
+
+            <form className="card" onSubmit={addRequirement} style={{ padding: '1.25rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <div className="form-group" style={{ flex: '1 1 220px' }}>
+                <label className="form-label" htmlFor="new-req-name">Course name</label>
+                <input id="new-req-name" className="form-input" value={newRequirement.courseName} onChange={e => setNewRequirement(r => ({ ...r, courseName: e.target.value }))} required />
+              </div>
+              <div className="form-group" style={{ flex: '2 1 320px' }}>
+                <label className="form-label" htmlFor="new-req-compulsory">Compulsory subjects (comma-separated)</label>
+                <input id="new-req-compulsory" className="form-input" placeholder="English Language, Mathematics, Physics, Chemistry" value={newRequirement.compulsorySubjects} onChange={e => setNewRequirement(r => ({ ...r, compulsorySubjects: e.target.value }))} required />
+              </div>
+              <div className="form-group" style={{ flex: '2 1 280px' }}>
+                <label className="form-label" htmlFor="new-req-optional">Optional subject pool (comma-separated)</label>
+                <input id="new-req-optional" className="form-input" placeholder="Biology, Agricultural Science, Economics" value={newRequirement.optionalSubjects} onChange={e => setNewRequirement(r => ({ ...r, optionalSubjects: e.target.value }))} />
+              </div>
+              <div className="form-group" style={{ flex: '0 1 140px' }}>
+                <label className="form-label" htmlFor="new-req-optional-count">Credits needed from pool</label>
+                <input id="new-req-optional-count" type="number" min="0" max="12" className="form-input" value={newRequirement.optionalCount} onChange={e => setNewRequirement(r => ({ ...r, optionalCount: e.target.value }))} />
+              </div>
+              <div className="form-group" style={{ flex: '0 1 140px' }}>
+                <label className="form-label" htmlFor="new-req-min-credits">Minimum credits overall</label>
+                <input id="new-req-min-credits" type="number" min="1" max="9" className="form-input" value={newRequirement.minCredits} onChange={e => setNewRequirement(r => ({ ...r, minCredits: e.target.value }))} />
+              </div>
+              <button type="submit" className="btn btn-primary btn-sm">Add course requirement</button>
+              {requirementMsg && <span className="text-small text-muted" style={{ flexBasis: '100%' }}>{requirementMsg}</span>}
+            </form>
+
+            <div className="card" style={{ padding: 0, overflow: 'hidden', marginTop: '1rem' }}>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Course</th><th>Compulsory</th><th>Optional pool</th><th>Min. credits</th><th>Status</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    {requirements.map((r) => (
+                      <tr key={r.id}>
+                        <td><strong>{r.courseName}</strong></td>
+                        {editingRequirement === r.id ? (
+                          <>
+                            <td><input className="form-input" style={{ minWidth: 220 }} value={editDraft.compulsorySubjects} onChange={e => setEditDraft(d => ({ ...d, compulsorySubjects: e.target.value }))} /></td>
+                            <td>
+                              <input className="form-input" style={{ minWidth: 200, marginBottom: 4 }} value={editDraft.optionalSubjects} onChange={e => setEditDraft(d => ({ ...d, optionalSubjects: e.target.value }))} />
+                              <input type="number" min="0" max="12" className="form-input" style={{ width: 70 }} value={editDraft.optionalCount} onChange={e => setEditDraft(d => ({ ...d, optionalCount: e.target.value }))} />
+                            </td>
+                            <td><input type="number" min="1" max="9" className="form-input" style={{ width: 70 }} value={editDraft.minCredits} onChange={e => setEditDraft(d => ({ ...d, minCredits: e.target.value }))} /></td>
+                            <td><div className={`badge ${r.active ? 'badge-verified' : 'badge-failed'}`}>{r.active ? 'Active' : 'Deactivated'}</div></td>
+                            <td style={{ display: 'flex', gap: 6 }}>
+                              <button className="btn btn-primary btn-sm" onClick={() => saveRequirementEdit(r.id)}>Save</button>
+                              <button className="btn btn-secondary btn-sm" onClick={() => setEditingRequirement(null)}>Cancel</button>
+                            </td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="text-small text-muted">{r.compulsorySubjects.join(', ')}</td>
+                            <td className="text-small text-muted">
+                              {r.optionalSubjects.length ? `${r.optionalCount} of: ${r.optionalSubjects.join(', ')}` : '—'}
+                            </td>
+                            <td className="text-small">{r.minCredits}</td>
+                            <td><div className={`badge ${r.active ? 'badge-verified' : 'badge-failed'}`}>{r.active ? 'Active' : 'Deactivated'}</div></td>
+                            <td style={{ display: 'flex', gap: 6 }}>
+                              <button className="btn btn-secondary btn-sm" onClick={() => startEditRequirement(r)}><Pencil size={12} /></button>
+                              <button className="btn btn-secondary btn-sm" onClick={() => setRequirementActive(r.id, !r.active)}>
+                                {r.active ? 'Deactivate' : 'Reactivate'}
+                              </button>
+                            </td>
+                          </>
+                        )}
                       </tr>
                     ))}
                   </tbody>
