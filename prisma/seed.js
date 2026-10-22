@@ -69,7 +69,7 @@ const examTokens = [
   // pointed at tokens that didn't exist in this table at all, so every demo
   // click returned INVALID_TOKEN regardless of which button was pressed.
   {
-    token: 'WAEC-2024-A1B2C3D4E5', type: 'WAEC', year: '2024',
+    token: 'WAEC-2024-A1B2C3D4E5', type: 'WAEC', year: '2024', isUsed: false,
     candidateName: 'Chidinma Okonkwo', centerNumber: 'OY010',
     results: [
       { subject: 'English Language', grade: 'B2' },
@@ -80,7 +80,7 @@ const examTokens = [
     ],
   },
   {
-    token: 'NECO-2024-X1Y2Z3A4B5', type: 'NECO', year: '2024',
+    token: 'NECO-2024-X1Y2Z3A4B5', type: 'NECO', year: '2024', isUsed: false,
     candidateName: 'Ifeoma Chukwu', centerNumber: 'EN011',
     results: [
       { subject: 'English Language', grade: 'A' },
