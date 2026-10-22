@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, ShieldCheck,
@@ -25,9 +25,17 @@ export default function ApplicantPortal() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({
-    firstName: '', lastName: '', appNumber: '', faculty: '',
+    firstName: '', lastName: '', appNumber: '', faculty: '', courseRequirementId: '',
     examType: 'WAEC', examYear: '2024', token: '',
   });
+  const [courses, setCourses] = useState([]);
+
+  useEffect(() => {
+    fetch('/api/course-requirements')
+      .then((r) => r.json())
+      .then((list) => setCourses(Array.isArray(list) ? list : []))
+      .catch(() => setCourses([]));
+  }, []);
   const [verificationState, setVerificationState] = useState('idle'); // idle | loading | success | error
   const [verifyProgress, setVerifyProgress] = useState(0);
   const [verifyMessage, setVerifyMessage] = useState('');
@@ -82,6 +90,7 @@ export default function ApplicantPortal() {
           lastName: formData.lastName,
           appNumber: formData.appNumber,
           faculty: formData.faculty,
+          courseRequirementId: formData.courseRequirementId || undefined,
           examType: formData.examType,
           examYear: formData.examYear,
           token: formData.token.trim().toUpperCase(),
@@ -160,8 +169,25 @@ export default function ApplicantPortal() {
               <input id="app-number" className="form-input" placeholder="e.g. 202412345678EG" value={formData.appNumber} onChange={e => update('appNumber', e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Faculty / Department (optional)</label>
+              <label className="form-label">Faculty (optional)</label>
               <input id="faculty" className="form-input" placeholder="e.g. Faculty of Science" value={formData.faculty} onChange={e => update('faculty', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Course Applied For (optional)</label>
+              <select
+                id="course-requirement"
+                className="form-select"
+                value={formData.courseRequirementId}
+                onChange={e => update('courseRequirementId', e.target.value)}
+              >
+                <option value="">— Not selected —</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>{c.courseName}</option>
+                ))}
+              </select>
+              <p className="text-xs text-muted" style={{ marginTop: '0.4rem' }}>
+                If selected, your result is also checked against this course&rsquo;s O&rsquo;Level subject and grade requirement.
+              </p>
             </div>
             <div className="step-actions">
               <button id="step1-next" className="btn btn-primary" disabled={!canStep1()} onClick={() => setStep(1)}>
@@ -319,6 +345,30 @@ export default function ApplicantPortal() {
                   </div>
                 ))}
               </div>
+
+              {results.courseName && (
+                <div className={`alert ${results.meetsRequirement ? 'alert-success' : 'alert-warning'}`} style={{ marginTop: '1rem' }}>
+                  {results.meetsRequirement ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
+                  <div>
+                    <strong>{results.meetsRequirement ? 'Meets' : 'Does not meet'} the O&rsquo;Level requirement for {results.courseName}.</strong>
+                    <div className="text-small" style={{ marginTop: '0.3rem' }}>
+                      {results.requirementDetail?.compulsory?.map((c, i) => (
+                        <span key={i} className="text-muted" style={{ marginRight: '0.6rem' }}>
+                          {c.met ? '✓' : '✗'} {c.subject}{c.grade ? ` (${c.grade})` : ' — not submitted'}
+                        </span>
+                      ))}
+                    </div>
+                    {results.requirementDetail?.optionalRequired > 0 && (
+                      <div className="text-small text-muted">
+                        {results.requirementDetail.optionalMetCount} of {results.requirementDetail.optionalRequired} required from the optional subject list met.
+                      </div>
+                    )}
+                    <div className="text-small text-muted">
+                      {results.requirementDetail?.totalCredits} credits overall (minimum {results.requirementDetail?.minCredits}).
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="transcript-footer">
                 <div className="results-summary">
