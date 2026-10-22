@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { prisma } from './_lib/db.js';
 import { getClientIp } from './_lib/auth.js';
 import { enforceRateLimit, verifyRatelimit } from './_lib/rateLimit.js';
+import { getExamProvider, ProviderUnavailableError } from './_lib/examProvider.js';
+import { pickOfficerId } from './_lib/assign.js';
 
 const schema = z.object({
   firstName: z.string().trim().min(1),
@@ -28,9 +30,13 @@ export default async function handler(req, res) {
   const data = parsed.data;
   const name = `${data.firstName} ${data.lastName}`;
 
+  const provider = getExamProvider();
+
   async function recordApplicant(status, failReason, results) {
+    const officerRefId = await pickOfficerId();
     const applicant = await prisma.applicant.create({
       data: {
+        officerRefId,
         name,
         appNumber: data.appNumber,
         faculty: data.faculty || null,
@@ -45,12 +51,21 @@ export default async function handler(req, res) {
       },
     });
     await prisma.verificationLog.create({
-      data: { applicantId: applicant.id, token: data.token, action: 'verify', result: status, ip },
+      data: { applicantId: applicant.id, token: data.token, action: 'verify', result: status, reason: failReason ?? null, ip },
     });
     return applicant;
   }
 
-  const tokenRecord = await prisma.examToken.findUnique({ where: { token: data.token } });
+  let tokenRecord;
+  try {
+    tokenRecord = await provider.lookup(data.token);
+  } catch (err) {
+    if (err instanceof ProviderUnavailableError) {
+      res.status(503).json({ success: false, error: 'PROVIDER_UNAVAILABLE', message: 'The exam-body service is not available right now.' });
+      return;
+    }
+    throw err;
+  }
 
   if (!tokenRecord) {
     await recordApplicant('failed', 'INVALID_TOKEN');
@@ -68,14 +83,11 @@ export default async function handler(req, res) {
     return;
   }
 
-  // Atomic redemption: only succeeds if isUsed was still false at write time,
-  // so two concurrent submissions of the same token can't both succeed.
-  const redeemed = await prisma.examToken.updateMany({
-    where: { token: data.token, isUsed: false },
-    data: { isUsed: true, usedAt: new Date() },
-  });
+  // Atomic redemption (see examProvider.js): only the first of two concurrent
+  // submissions of the same token can succeed.
+  const redeemed = await provider.redeem(data.token);
 
-  if (redeemed.count === 0) {
+  if (!redeemed) {
     await recordApplicant('flagged', 'EXHAUSTED_TOKEN');
     res.status(200).json({ success: false, error: 'EXHAUSTED_TOKEN', message: 'This token has already been used. Please contact your exam body.' });
     return;
