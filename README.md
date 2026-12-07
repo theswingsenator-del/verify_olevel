@@ -2,6 +2,8 @@
 
 > A web-based system that automates O'Level (WAEC/NECO) result verification for university admissions — built as a final-year project for the Department of Computer Science, University of Ibadan.
 
+[![CI](https://github.com/theswingsenator-del/verify_olevel/actions/workflows/ci.yml/badge.svg)](https://github.com/theswingsenator-del/verify_olevel/actions/workflows/ci.yml)
+
 **Live Demo:** [verify-olevel.vercel.app](https://verify-olevel.vercel.app)
 
 ---
