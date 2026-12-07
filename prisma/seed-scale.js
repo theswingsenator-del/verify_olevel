@@ -137,7 +137,6 @@ async function main() {
   console.log(`Generating ${toGenerate} applicants (existing: ${existing}, target: ${TARGET_TOTAL})...`);
 
   const BATCH_SIZE = 1000;
-  let seq = existing + 1;
   let created = 0;
 
   while (created < toGenerate) {
@@ -154,7 +153,6 @@ async function main() {
       const examType = Math.random() < 0.7 ? 'WAEC' : 'NECO';
       const year = pick(YEARS);
       const appNumber = randomJambRegNumber(year);
-      seq++;
 
       const roll = Math.random();
       let status, results, failReason, officerRefId, verifiedAt;
