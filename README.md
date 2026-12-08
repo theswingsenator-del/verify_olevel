@@ -12,7 +12,7 @@
 
 At the University of Ibadan, O'Level result verification during post-UTME screening is entirely manual. Admission officers individually check each candidate's WAEC or NECO scratch-card token against the examination body's portal — one at a time. With over 5,000 applicants per session, this process takes **3–6 working days per applicant**, is prone to human error, and provides no centralised record of what was checked or by whom.
 
-This system replaces that workflow with an automated, role-based platform that verifies tokens against exam-body databases in real time, checks course-specific O'Level eligibility, and maintains a full audit trail.
+This system replaces that workflow with an automated, role-based platform that verifies tokens against an exam-body provider (a simulated dataset in this demo, with a pluggable interface for the real WAEC/NECO services), checks course-specific O'Level eligibility, and maintains a full audit trail.
 
 ---
 
@@ -65,7 +65,7 @@ Candidates can check their verification status at any time using their applicati
 - **Atomic token redemption** — A conditional-write guard (`WHERE isUsed = false`) ensures each token can only be redeemed once, even if two requests arrive simultaneously. Exactly one succeeds; the other is rejected.
 - **Role-Based Access Control (RBAC)** — Three-tier access (candidate → officer → supervisor) enforced at the API level through JWT middleware. Officers can only see their own assigned applicants; supervisors see everything.
 - **Rate limiting** — Upstash Redis-backed rate limiting on verification and authentication endpoints to prevent brute-force and abuse
-- **Audit logging** — Every verification attempt, login, flag, approval, and rejection is timestamped, recorded against the applicant, and attributed to the acting officer
+- **Audit logging** — Every verification attempt, flag, approval, and rejection is timestamped, recorded against the applicant, and attributed to the acting officer
 - **Input validation** — All API inputs validated with Zod schemas before processing
 - **Security headers** — CSP, X-Frame-Options, referrer policy, and permissions policy configured via `vercel.json`
 
@@ -76,7 +76,7 @@ Candidates can check their verification status at any time using their applicati
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
 | **Frontend** | React 19, React Router 7 | SPA with client-side routing |
-| **Styling** | Tailwind CSS 4, Framer Motion | Utility-first CSS + page transition animations |
+| **Styling** | Tailwind CSS 4 | Utility-first CSS |
 | **Charts** | Recharts | Dashboard analytics visualisations |
 | **Backend** | Vercel Serverless Functions (Node.js) | Stateless API endpoints |
 | **Database** | PostgreSQL via Neon | Serverless Postgres with connection pooling |
@@ -240,23 +240,14 @@ The system uses 5 models in PostgreSQL, managed through Prisma:
 The most critical piece of logic is ensuring no token is redeemed twice, even under concurrent requests:
 
 ```javascript
-// Atomic conditional update — exactly one concurrent request succeeds
-const redeemed = await prisma.examToken.updateMany({
-  where: {
-    token: data.token,
-    isUsed: false,          // only match if not yet redeemed
-  },
-  data: {
-    isUsed: true,
-    redeemedAt: new Date(),
-    redeemedBy: data.appNumber,
-  },
-});
-
-if (redeemed.count === 0) {
-  // Another request redeemed first, or token was already used
-  return recordApplicant('failed', 'TOKEN_ALREADY_USED', null);
-}
+// api/_lib/examProvider.js — only succeeds if isUsed was still false at write time
+async redeem(token) {
+  const result = await prisma.examToken.updateMany({
+    where: { token, isUsed: false },   // only match if not yet redeemed
+    data: { isUsed: true, usedAt: new Date() },
+  });
+  return result.count === 1;           // false: another request redeemed it first
+},
 ```
 
 The `WHERE isUsed = false` clause makes this an **atomic conditional write** at the database level. If two requests race, the database guarantees only one `UPDATE` matches — the other gets `count = 0` and is rejected.
