@@ -5,7 +5,7 @@ import { enforceRateLimit, statusRatelimit } from './_lib/rateLimit.js';
 
 const schema = z.object({
   appNumber: z.string().trim().min(1),
-  lastName: z.string().trim().min(1),
+  lastName: z.string().trim().min(2),
 });
 
 const NOT_FOUND = { found: false, message: 'No matching submission found. Check your application number and last name.' };
@@ -23,12 +23,13 @@ export default async function handler(req, res) {
   }
   const { appNumber, lastName } = parsed.data;
 
-  const applicant = await prisma.applicant.findFirst({
-    where: {
-      appNumber,
-      name: { contains: lastName, mode: 'insensitive' },
-    },
-  });
+  // Look up by application number, then require the last name to match one
+  // whole word of the stored name. A substring match would let a single
+  // letter ("a") unlock any record, defeating the second factor.
+  const candidate = await prisma.applicant.findFirst({ where: { appNumber } });
+  const wanted = lastName.toLowerCase();
+  const applicant =
+    candidate && candidate.name.toLowerCase().split(/[\s,.-]+/).includes(wanted) ? candidate : null;
 
   // Same generic response whether the app number doesn't exist or the last
   // name just doesn't match it — no signal either way for enumeration.

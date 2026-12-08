@@ -169,7 +169,11 @@ const courseRequirements = [
 ];
 
 async function main() {
-  const passwordHash = await bcrypt.hash('VerifyUI2026!', 10);
+  const seedPassword = process.env.SEED_PASSWORD;
+  if (!seedPassword || seedPassword.length < 12) {
+    throw new Error('Set SEED_PASSWORD (12+ characters) before seeding. It is never stored in the repo.');
+  }
+  const passwordHash = await bcrypt.hash(seedPassword, 10);
 
   for (const o of officers) {
     await prisma.officer.upsert({

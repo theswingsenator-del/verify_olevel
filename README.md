@@ -306,11 +306,13 @@ npm run dev
 
 The app runs at `http://localhost:5173`.
 
-### Demo Credentials (after seeding)
-| Role | Officer ID | Password |
-|------|-----------|----------|
-| Supervisor | OFF005 | `admin` |
-| Officer | OFF001 | `admin` |
+### Demo Accounts (after seeding)
+Set `SEED_PASSWORD` (12+ characters) in `.env.local` before running the seed. Every seeded officer gets that password, so no credential is ever stored in the repository.
+
+| Role | Officer ID |
+|------|-----------|
+| Supervisor | OFF005 |
+| Officer | OFF001 |
 
 ---
 

@@ -4,7 +4,9 @@ import { buildApplicantsWhere } from './_lib/applicantsFilter.js';
 import { scopeToOfficer } from './_lib/rbac.js';
 
 function csvEscape(value) {
-  const s = String(value ?? '');
+  let s = String(value ?? '');
+  // Neutralise spreadsheet formulas (=, +, -, @) so exported names can't run in Excel.
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
