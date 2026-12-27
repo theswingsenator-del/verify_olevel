@@ -5,6 +5,7 @@ import ApplicantPortal from './pages/ApplicantPortal';
 import StatusLookup from './pages/StatusLookup';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
+import NotFound from './pages/NotFound';
 import './styles/global.css';
 
 // Auth guard — checks the real httpOnly session cookie via the API, not client-editable state.
@@ -39,7 +40,7 @@ export default function App() {
             </RequireAuth>
           }
         />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );
