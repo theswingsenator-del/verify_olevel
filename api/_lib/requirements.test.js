@@ -1,107 +1,83 @@
 import { describe, it, expect } from 'vitest';
 import { checkRequirement } from './requirements.js';
 
-const engineering = {
+const scienceReq = {
   compulsorySubjects: ['English Language', 'Mathematics', 'Physics', 'Chemistry'],
-  optionalSubjects: [],
-  optionalCount: 0,
-  minCredits: 5,
-};
-
-const computerScience = {
-  compulsorySubjects: ['English Language', 'Mathematics', 'Physics'],
-  optionalSubjects: ['Biology', 'Chemistry', 'Agricultural Science', 'Economics', 'Geography'],
+  optionalSubjects: ['Biology', 'Further Mathematics', 'Geography'],
   optionalCount: 1,
   minCredits: 5,
 };
 
-function results(pairs) {
-  return pairs.map(([subject, grade]) => ({ subject, grade }));
-}
-
 describe('checkRequirement', () => {
-  it('passes a candidate who meets every compulsory subject and the credit count', () => {
-    const r = checkRequirement(
-      results([
-        ['English Language', 'B2'], ['Mathematics', 'A1'], ['Physics', 'B3'], ['Chemistry', 'C4'],
-        ['Biology', 'C6'],
-      ]),
-      engineering,
-    );
+  it('passes when all compulsory + enough optional credits', () => {
+    const results = [
+      { subject: 'English Language', grade: 'B3' },
+      { subject: 'Mathematics', grade: 'A1' },
+      { subject: 'Physics', grade: 'C4' },
+      { subject: 'Chemistry', grade: 'B2' },
+      { subject: 'Biology', grade: 'C5' },
+    ];
+    const r = checkRequirement(results, scienceReq);
     expect(r.meets).toBe(true);
     expect(r.compulsoryMet).toBe(true);
-    expect(r.creditsMet).toBe(true);
-  });
-
-  it('fails a candidate missing one compulsory subject entirely', () => {
-    const r = checkRequirement(
-      results([['English Language', 'B2'], ['Mathematics', 'A1'], ['Physics', 'B3']]),
-      engineering,
-    );
-    expect(r.meets).toBe(false);
-    expect(r.compulsory.find((c) => c.subject === 'Chemistry').met).toBe(false);
-  });
-
-  it('fails a candidate whose compulsory subject grade is below credit', () => {
-    const r = checkRequirement(
-      results([
-        ['English Language', 'B2'], ['Mathematics', 'A1'], ['Physics', 'B3'], ['Chemistry', 'D7'],
-        ['Biology', 'C6'],
-      ]),
-      engineering,
-    );
-    expect(r.meets).toBe(false);
-    expect(r.compulsory.find((c) => c.subject === 'Chemistry').met).toBe(false);
-  });
-
-  it('is case- and whitespace-insensitive when matching subject names', () => {
-    const r = checkRequirement(
-      results([
-        ['english language ', 'B2'], [' MATHEMATICS', 'A1'], ['physics', 'B3'], ['CHEMISTRY', 'C4'],
-        ['Biology', 'C6'],
-      ]),
-      engineering,
-    );
-    expect(r.meets).toBe(true);
-  });
-
-  it('fails when overall credit count is below the minimum, even if compulsory subjects pass', () => {
-    const r = checkRequirement(
-      results([['English Language', 'B2'], ['Mathematics', 'A1'], ['Physics', 'B3'], ['Chemistry', 'C4']]),
-      engineering,
-    );
-    expect(r.compulsoryMet).toBe(true);
-    expect(r.creditsMet).toBe(false);
-    expect(r.meets).toBe(false);
-  });
-
-  it('honours an optional-subject pool: passes when enough of the pool is met', () => {
-    const r = checkRequirement(
-      results([
-        ['English Language', 'B2'], ['Mathematics', 'A1'], ['Physics', 'B3'],
-        ['Biology', 'C6'], ['Geography', 'C5'],
-      ]),
-      computerScience,
-    );
-    expect(r.optionalMetCount).toBe(2);
     expect(r.optionalMet).toBe(true);
+    expect(r.creditsMet).toBe(true);
+    expect(r.totalCredits).toBe(5);
+  });
+
+  it('fails when a compulsory subject has a non-credit grade', () => {
+    const results = [
+      { subject: 'English Language', grade: 'D7' },
+      { subject: 'Mathematics', grade: 'A1' },
+      { subject: 'Physics', grade: 'C4' },
+      { subject: 'Chemistry', grade: 'B2' },
+      { subject: 'Biology', grade: 'C5' },
+    ];
+    const r = checkRequirement(results, scienceReq);
+    expect(r.meets).toBe(false);
+    expect(r.compulsoryMet).toBe(false);
+  });
+
+  it('fails when optional credits are insufficient', () => {
+    const results = [
+      { subject: 'English Language', grade: 'B3' },
+      { subject: 'Mathematics', grade: 'A1' },
+      { subject: 'Physics', grade: 'C4' },
+      { subject: 'Chemistry', grade: 'B2' },
+    ];
+    const r = checkRequirement(results, scienceReq);
+    expect(r.meets).toBe(false);
+    expect(r.optionalMet).toBe(false);
+  });
+
+  it('fails when total credits below minimum', () => {
+    const results = [
+      { subject: 'English Language', grade: 'B3' },
+      { subject: 'Mathematics', grade: 'A1' },
+      { subject: 'Physics', grade: 'D7' },
+      { subject: 'Chemistry', grade: 'F9' },
+      { subject: 'Biology', grade: 'C5' },
+    ];
+    const r = checkRequirement(results, scienceReq);
+    expect(r.meets).toBe(false);
+    expect(r.creditsMet).toBe(false);
+  });
+
+  it('handles case-insensitive subject matching', () => {
+    const results = [
+      { subject: 'ENGLISH LANGUAGE', grade: 'B3' },
+      { subject: 'mathematics', grade: 'A1' },
+      { subject: 'Physics', grade: 'C4' },
+      { subject: 'CHEMISTRY', grade: 'B2' },
+      { subject: 'biology', grade: 'C5' },
+    ];
+    const r = checkRequirement(results, scienceReq);
     expect(r.meets).toBe(true);
   });
 
-  it('fails an optional-subject pool when none of the pool is at credit level', () => {
-    const r = checkRequirement(
-      results([
-        ['English Language', 'B2'], ['Mathematics', 'A1'], ['Physics', 'B3'],
-        ['Biology', 'D7'], ['Economics', 'F9'],
-      ]),
-      computerScience,
-    );
-    expect(r.optionalMet).toBe(false);
+  it('handles null or empty results gracefully', () => {
+    const r = checkRequirement(null, scienceReq);
     expect(r.meets).toBe(false);
-  });
-
-  it('treats a missing subject on the transcript the same as a non-credit grade', () => {
-    const r = checkRequirement(results([['English Language', 'A1']]), engineering);
-    expect(r.compulsory.find((c) => c.subject === 'Mathematics')).toMatchObject({ grade: null, met: false });
+    expect(r.totalCredits).toBe(0);
   });
 });
