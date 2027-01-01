@@ -156,24 +156,24 @@ export default function ApplicantPortal() {
             <p className="step-desc">Enter your details exactly as they appear on your application form.</p>
             <div className="form-row">
               <div className="form-group">
-                <label className="form-label">First Name</label>
+                <label htmlFor="first-name" className="form-label">First Name</label>
                 <input id="first-name" className="form-input" placeholder="e.g. Chidinma" value={formData.firstName} onChange={e => update('firstName', e.target.value)} />
               </div>
               <div className="form-group">
-                <label className="form-label">Last Name</label>
+                <label htmlFor="last-name" className="form-label">Last Name</label>
                 <input id="last-name" className="form-input" placeholder="e.g. Okonkwo" value={formData.lastName} onChange={e => update('lastName', e.target.value)} />
               </div>
             </div>
             <div className="form-group">
-              <label className="form-label">JAMB Registration Number</label>
+              <label htmlFor="app-number" className="form-label">JAMB Registration Number</label>
               <input id="app-number" className="form-input" placeholder="e.g. 202412345678EG" value={formData.appNumber} onChange={e => update('appNumber', e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Faculty (optional)</label>
+              <label htmlFor="faculty" className="form-label">Faculty (optional)</label>
               <input id="faculty" className="form-input" placeholder="e.g. Faculty of Science" value={formData.faculty} onChange={e => update('faculty', e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Course Applied For (optional)</label>
+              <label htmlFor="course-requirement" className="form-label">Course Applied For (optional)</label>
               <select
                 id="course-requirement"
                 className="form-select"
@@ -203,14 +203,14 @@ export default function ApplicantPortal() {
             <p className="step-desc">Enter the exam body and scratch card / token for your O&rsquo;Level result.</p>
             <div className="form-row">
               <div className="form-group">
-                <label className="form-label">Examination Body</label>
+                <label htmlFor="exam-type" className="form-label">Examination Body</label>
                 <select id="exam-type" className="form-select" value={formData.examType} onChange={e => update('examType', e.target.value)}>
                   <option value="WAEC">WAEC</option>
                   <option value="NECO">NECO</option>
                 </select>
               </div>
               <div className="form-group">
-                <label className="form-label">Exam Year</label>
+                <label htmlFor="exam-year" className="form-label">Exam Year</label>
                 <select id="exam-year" className="form-select" value={formData.examYear} onChange={e => update('examYear', e.target.value)}>
                   <option value="2024">2024</option>
                   <option value="2023">2023</option>
