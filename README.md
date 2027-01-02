@@ -353,7 +353,7 @@ The project deploys automatically to Vercel on every push to `main`:
 
 ## Author
 
-**Oladele Emmanuel Biodun** (Matric No: 231221)
+**Oladele Emmanuel Biodun**
 Department of Computer Science, University of Ibadan
 Supervisor: Dr. Abiola
 
