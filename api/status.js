@@ -13,6 +13,15 @@ const NOT_FOUND = { found: false, message: 'No matching submission found. Check 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
 
+  if ('health' in req.query) {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return res.status(200).json({ status: 'ok', db: 'connected' });
+    } catch {
+      return res.status(503).json({ status: 'degraded', db: 'unreachable' });
+    }
+  }
+
   const ip = getClientIp(req);
   if (await enforceRateLimit(res, statusRatelimit, ip)) return;
 
